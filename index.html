@@ -468,6 +468,38 @@ button:disabled{cursor:not-allowed;background:#2a2f3d!important;color:#6b7383!im
 .hyLightbox.fit .hyLbBody{display:grid;place-items:center}
 .hyLightbox.fit .hyLbBody img{max-width:100%;max-height:calc(100vh - 60px)}
 .hyPreview.zoomed::before{content:"已放大到商品區域";position:absolute;right:8px;top:8px;font-size:10.5px;font-weight:700;background:rgba(6,8,14,.66);color:#c9d2e0;padding:3px 9px;border-radius:999px;pointer-events:none}
+.hyPaste{margin-top:8px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#0f131b;display:grid;gap:7px}
+.hyPasteHead{display:grid;gap:2px}
+.hyPasteHead b{font-size:12px;color:#e8eef8}
+.hyPasteHead span{font-size:11px;color:#8f99aa;line-height:1.5}
+.hyPasteRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center}
+.hyPasteRow .nm{font-size:11.5px;font-weight:700;color:#c9d2e0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hyPasteRow small{grid-column:1/-1;font-size:10.5px;color:#8f99aa;line-height:1.45}
+.hySeg{display:flex;gap:2px;background:#0c0f15;border:1px solid var(--line);border-radius:8px;padding:2px}
+.hySeg button{width:auto;padding:4px 9px;font-size:11px;font-weight:800;border-radius:6px;border:0;background:transparent;color:#9aa3b2;white-space:nowrap}
+.hySeg button[aria-pressed="true"]{background:#2a3246;color:#7cf0bd}
+.hySeg button:disabled{background:transparent!important}
+.hyPasteEdit{padding:7px 6px;font-size:11.5px}
+.hyEdBar{flex-wrap:wrap;row-gap:6px}
+.hyEdBar label{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;color:#c9d2e0;white-space:nowrap}
+.hyEdBar input[type=range]{width:110px;padding:0;border:0;background:transparent;accent-color:var(--green)}
+.hyEdBar input[type=checkbox]{width:auto;margin:0;accent-color:var(--green)}
+.hyEdBar output{min-width:34px;font-size:11.5px;color:#7cf0bd;font-variant-numeric:tabular-nums}
+.hyEdBar .hyEdState{min-width:50px}
+.hyEditor{grid-template-rows:auto auto 1fr}
+.hyEdHint{padding:6px 14px;font-size:11.5px;color:#aab4c4;background:#0d1017;border-bottom:1px solid var(--line)}
+.hyEdHint i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px -2px 8px;border:2px solid #7cf0bd}
+.hyEdHint i.bad{border-color:#ffd166}
+.hyEdHint i.off{border:2px dashed rgba(210,220,235,.8)}
+.hyEditor .hyLbBody{display:grid;place-items:center;padding:12px}
+.hyEdStage{position:relative;line-height:0}
+.hyEdStage img{display:block;width:100%;height:auto;max-width:none;-webkit-user-drag:none;user-select:none}
+.hyEdStage svg{position:absolute;inset:0;width:100%;height:100%}
+.hyEdStage .blk{fill:rgba(124,240,189,.06);stroke:#7cf0bd;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer;pointer-events:all}
+.hyEdStage .blk.bad{fill:rgba(255,209,102,.08);stroke:#ffd166}
+.hyEdStage .blk.off{fill:rgba(0,0,0,.001);stroke:rgba(210,220,235,.8);stroke-dasharray:5 4}
+.hyEdStage .blk:hover{fill:rgba(255,255,255,.14)}
+.hyEdStage.noOutline .blk{stroke:transparent;fill:rgba(0,0,0,.001)}
 .hyChecks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .hyChecks li{display:grid;grid-template-columns:18px 1fr;gap:7px;font-size:11.5px;line-height:1.55;color:#aab4c4}
 .hyChecks li b{color:#e8eef8;margin-right:6px;font-size:12px}
@@ -4357,10 +4389,258 @@ function hyDrawCorrected(ctx,a,ai,k=1){
   const {W,H,fit,G}=a;
   if(a.margin>0){
     ctx.save();ctx.filter='blur('+Math.round(Math.max(W,H)*.02*k)+'px)';
-    const k=1.15;ctx.drawImage(ai,fit.x-fit.w*(k-1)/2,fit.y-fit.h*(k-1)/2,fit.w*k,fit.h*k);ctx.restore();
+    const ex=1.15;ctx.drawImage(ai,fit.x-fit.w*(ex-1)/2,fit.y-fit.h*(ex-1)/2,fit.w*ex,fit.h*ex);ctx.restore();
   }
   const I=hyInvert(G);
   ctx.save();ctx.transform(I[0],I[3],I[1],I[4],I[2],I[5]);ctx.drawImage(ai,fit.x,fit.y,fit.w,fit.h);ctx.restore();
+}
+
+// ---- 混合模式：只保護文字與細節 ----
+// Paste mode per product. 'full' paints the whole original back (product pixels unchanged). 'detail' keeps the
+// product the AI drew — its shape, shading and reflections — and pastes back only the parts of the original that
+// image models garble: text, logos, thin lines and icons. Those are found on the ORIGINAL (where they are clean),
+// aligned one block at a time to where the AI drew them, given the AI's shading and feathered at the edge.
+const HY_DETAIL_KEY='freelyHybridDetail_v1',HY_DETAIL_DEFAULT={feather:1.2,light:100},HY_DETAIL_EDGE=80,HY_DETAIL_MAX=60;
+var hyPaste={}; // assetFingerprint → {mode:'full'|'detail', off:[ids of blocks switched off]}
+var hyDetailOpts=(()=>{
+  const o={...HY_DETAIL_DEFAULT};
+  try{const s=JSON.parse(localStorage.getItem(HY_DETAIL_KEY)||'{}');
+    if(Number.isFinite(s.feather))o.feather=clamp(s.feather,.3,3);if(Number.isFinite(s.light))o.light=clamp(s.light,0,100);}catch{}
+  return o;
+})();
+function hySaveDetailOpts(){try{localStorage.setItem(HY_DETAIL_KEY,JSON.stringify(hyDetailOpts));}catch{}}
+const hyDetailCache=new Map(); // assetFingerprint → detection (depends only on the product image)
+function hyErode(m,w,h,r){
+  if(r<=0)return m;
+  const inv=new Uint8Array(m.length);for(let i=0;i<m.length;i++)inv[i]=m[i]?0:1;
+  const d=hyDilate(inv,w,h,r);for(let i=0;i<d.length;i++)d[i]=d[i]?0:1;return d;
+}
+// Chamfer (3-4) distance to the nearest seed pixel, in thirds of a pixel.
+function hyChamfer(seed,w,h){
+  const D=new Uint16Array(w*h);for(let i=0;i<D.length;i++)D[i]=seed[i]?0:60000;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x;let v=D[i];
+    if(x>0)v=Math.min(v,D[i-1]+3);
+    if(y>0){v=Math.min(v,D[i-w]+3);if(x>0)v=Math.min(v,D[i-w-1]+4);if(x<w-1)v=Math.min(v,D[i-w+1]+4);}
+    D[i]=v;
+  }
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){
+    const i=y*w+x;let v=D[i];
+    if(x<w-1)v=Math.min(v,D[i+1]+3);
+    if(y<h-1){v=Math.min(v,D[i+w]+3);if(x<w-1)v=Math.min(v,D[i+w+1]+4);if(x>0)v=Math.min(v,D[i+w-1]+4);}
+    D[i]=v;
+  }
+  return D;
+}
+function hySample(G,w,x,y){const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,j=y0*w+x0;return (G[j]*(1-fx)+G[j+1]*fx)*(1-fy)+(G[j+w]*(1-fx)+G[j+w+1]*fx)*fy;}
+// Finds the detail blocks of one product image, at ≤800 px on the long side ("work" pixels): edges of the luminance
+// inside the product (its own outline is left out), kept where they are dense, closed into words, lines and icons.
+function hyDetectDetail(img){
+  const nw=img.naturalWidth,nh=img.naturalHeight,ws=Math.min(1,800/Math.max(nw,nh));
+  const w=Math.max(16,Math.round(nw*ws)),h=Math.max(16,Math.round(nh*ws)),N=w*h,long=Math.max(w,h);
+  const c=hyCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(img,0,0,w,h);
+  const px=g.getImageData(0,0,w,h).data,Y=new Float32Array(N),solid=new Uint8Array(N);
+  for(let i=0,j=0;i<N;i++,j+=4){Y[i]=.299*px[j]+.587*px[j+1]+.114*px[j+2];solid[i]=px[j+3]>160?1:0;}
+  const inner=hyErode(solid,w,h,Math.max(2,Math.round(long*.008)));
+  const edge=new Uint8Array(N); // only inside: the product's own outline must not count as detail
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x;if(!inner[i])continue;
+    const gx=Y[i-w+1]+2*Y[i+1]+Y[i+w+1]-Y[i-w-1]-2*Y[i-1]-Y[i+w-1];
+    const gy=Y[i+w-1]+2*Y[i+w]+Y[i+w+1]-Y[i-w-1]-2*Y[i-w]-Y[i-w+1];
+    if(Math.abs(gx)+Math.abs(gy)>HY_DETAIL_EDGE)edge[i]=1;
+  }
+  const r=Math.max(2,Math.round(long*.01)),W1=w+1,S=new Uint32Array(W1*(h+1));
+  for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=edge[y*w+x];S[(y+1)*W1+x+1]=S[y*W1+x+1]+row;}}
+  let cand=new Uint8Array(N);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x;if(!inner[i])continue;
+    const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+    if(S[y1*W1+x1]-S[y0*W1+x1]-S[y1*W1+x0]+S[y0*W1+x0]>(x1-x0)*(y1-y0)*.12)cand[i]=1;
+  }
+  const cr=Math.max(2,Math.round(long*.008));cand=hyErode(hyDilate(cand,w,h,cr),w,h,cr);
+  // Connected blocks, largest first; tiny specks dropped.
+  const lab=new Int32Array(N),comps=[],stack=[];
+  for(let s0=0;s0<N;s0++){
+    if(!cand[s0]||lab[s0])continue;
+    const L=comps.length+1;let area=0,x0=w,y0=h,x1=-1,y1=-1;lab[s0]=L;stack.push(s0);
+    while(stack.length){
+      const i=stack.pop(),x=i%w,y=(i/w)|0;area++;
+      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x>0&&cand[i-1]&&!lab[i-1]){lab[i-1]=L;stack.push(i-1);}
+      if(x<w-1&&cand[i+1]&&!lab[i+1]){lab[i+1]=L;stack.push(i+1);}
+      if(y>0&&cand[i-w]&&!lab[i-w]){lab[i-w]=L;stack.push(i-w);}
+      if(y<h-1&&cand[i+w]&&!lab[i+w]){lab[i+w]=L;stack.push(i+w);}
+    }
+    comps.push({L,area,x0,y0,x1,y1});
+  }
+  const minArea=Math.pow(long*.018,2),d=long*.006,pad=Math.ceil(long*(.006+.06))+2;
+  const kept=comps.filter(q=>q.area>=minArea).sort((p,q)=>q.area-p.area||p.y0-q.y0||p.x0-q.x0).slice(0,HY_DETAIL_MAX);
+  const blocks=kept.map((q,id)=>{
+    const cx0=Math.max(0,q.x0-pad),cy0=Math.max(0,q.y0-pad),cw=Math.min(w,q.x1+1+pad)-cx0,ch=Math.min(h,q.y1+1+pad)-cy0;
+    const seed=new Uint8Array(cw*ch),all=[];
+    for(let y=q.y0;y<=q.y1;y++)for(let x=q.x0;x<=q.x1;x++)if(lab[y*w+x]===q.L){seed[(y-cy0)*cw+x-cx0]=1;all.push(x+.5,y+.5);}
+    const step=Math.max(1,Math.ceil(all.length/2/1200)),pts=[];
+    for(let k=0;k<all.length;k+=2*step)pts.push(all[k],all[k+1]);
+    return {id,area:q.area,bx0:q.x0,by0:q.y0,bx1:q.x1+1,by1:q.y1+1,cx0,cy0,cw,ch,dist:hyChamfer(seed,cw,ch),pts:new Float32Array(pts),mask:null,maskKey:''};
+  });
+  return {nw,nh,ws,w,h,long,d,blocks};
+}
+function hyDetailOf(fp,img){
+  let det=hyDetailCache.get(fp);
+  if(!det||det.nw!==img.naturalWidth||det.nh!==img.naturalHeight){det=hyDetectDetail(img);hyDetailCache.set(fp,det);}
+  return det;
+}
+// A block's soft mask (work pixels, cropped): fully opaque within d of the block, fading to 0 over 2·feather.
+function hyBlockMask(det,b,featherPct){
+  const key=featherPct.toFixed(2);if(b.mask&&b.maskKey===key)return b.mask;
+  const f=Math.max(.5,det.long*featherPct/100),c=b.mask||hyCanvas(b.cw,b.ch),g=c.getContext('2d'),id=g.createImageData(b.cw,b.ch);
+  for(let i=0;i<b.dist.length;i++){const a=1-(b.dist[i]/3-det.d)/(2*f);id.data[i*4+3]=a>=1?255:a<=0?0:Math.round(a*255);}
+  g.putImageData(id,0,0);b.mask=c;b.maskKey=key;return c;
+}
+// Natural image pixels → layout, exactly as paintProduct places the image.
+function hyPlace(p,nw,nh){
+  const R=p.rotationCW*Math.PI/180,co=Math.cos(R),si=Math.sin(R),{x,y,width,height}=p.pixels,cx=p.center.x,cy=p.center.y;
+  const sx=width/nw,sy=height/nh,ox=x-cx,oy=y-cy;
+  return [co*sx,-si*sy,cx+co*ox-si*oy,si*sx,co*sy,cy+si*ox+co*oy];
+}
+// Where the AI drew product i (natural pixels → layout): its measured deviation after the original placement.
+function hyAiPlace(a,p,i,img){const r=a.products[i];return hyCompose(hySim(r.s,r.r,r.tx,r.ty,p.center.x,p.center.y),hyPlace(p,img.naturalWidth,img.naturalHeight));}
+// Why product i can only be pasted whole ('' when 'detail' is possible).
+function hyDetailBlocked(a,i){
+  const r=a.products[i];
+  if(!r||r.skipped)return '大部分被前面的商品擋住';
+  if(r.opaque)return '商品圖不是透明背景';
+  if(r.s===undefined)return '無法比對';
+  if(a.items?.some(it=>it.pi===i&&it.level===2))return 'AI 改動太多';
+  if(a.detail&&!a.detail[i]?.det.blocks.length)return '沒有找到文字或細節';
+  return '';
+}
+function hyPasteState(fp){return hyPaste[fp]||(hyPaste[fp]={mode:'full',off:[]});}
+function hyPasteMode(a,i){return a&&hyPaste[a.fps?.[i]]?.mode==='detail'&&!hyDetailBlocked(a,i)?'detail':'full';}
+function hyAnyDetail(a=hyAnalysis){return !!a&&a.products.some((r,i)=>hyPasteMode(a,i)==='detail');}
+// Each block's own small correction (layout coordinates): AI-drawn packaging is often slightly warped, so one
+// transform for the whole product can leave single lines of text 1–3 px off. Gradient NCC, at the AI picture's
+// own resolution, translation within ±1.5% of the product and scale ±2%; a move must clearly beat staying put.
+function hyRefineDetail(a,snapshot,images,i,det){
+  const p=snapshot.products[i],img=images[i],f=clamp(1/a.fit.scale,.5,2);
+  const M=hyAiPlace(a,p,i,img),size=Math.max(p.pixels.width,p.pixels.height),pad=size*.06;
+  const cs=[[0,0],[img.naturalWidth,0],[img.naturalWidth,img.naturalHeight],[0,img.naturalHeight]].map(([u,v])=>hyApply(M,u,v));
+  const X0=Math.floor(Math.min(...cs.map(q=>q.x))-pad),Y0=Math.floor(Math.min(...cs.map(q=>q.y))-pad);
+  const cw=Math.max(16,Math.round((Math.max(...cs.map(q=>q.x))+pad-X0)*f)),ch=Math.max(16,Math.round((Math.max(...cs.map(q=>q.y))+pad-Y0)*f));
+  const Bt=[f,0,-X0*f,0,f,-Y0*f];
+  const ac=hyCanvas(cw,ch),ag=ac.getContext('2d',{willReadFrequently:true});ag.imageSmoothingEnabled=true;ag.imageSmoothingQuality='high';
+  ag.setTransform(f,0,0,f,-X0*f,-Y0*f);hyDrawCorrected(ag,a,hySource,f);
+  const oc=hyCanvas(cw,ch),og=oc.getContext('2d',{willReadFrequently:true});og.imageSmoothingEnabled=true;og.imageSmoothingQuality='high';
+  const OM=hyCompose(Bt,M);og.setTransform(OM[0],OM[3],OM[1],OM[4],OM[2],OM[5]);og.drawImage(img,0,0);
+  const L={w:cw,h:ch,kx:1,ky:1,GA:hyGradient(ac)},GL=hyGradientRef(oc),W2C=hyCompose(OM,[1/det.ws,0,0,0,1/det.ws,0]);
+  const reach=Math.max(3,Math.round(size*.015*f)),grid={s:[.98,.99,1,1.01,1.02],r:[0],tx:hyRange(0,reach,1),ty:hyRange(0,reach,1)};
+  return det.blocks.map(b=>{
+    const n=b.pts.length/2,pts=new Float32Array(n*3);let m=0;
+    for(let k=0;k<n;k++){
+      const q=hyApply(W2C,b.pts[2*k],b.pts[2*k+1]);
+      if(q.x<1||q.y<1||q.x>=cw-2||q.y>=ch-2)continue;
+      pts[m*3]=q.x;pts[m*3+1]=q.y;pts[m*3+2]=hySample(GL,cw,q.x,q.y);m++;
+    }
+    const P=pts.subarray(0,m*3),c=hyApply(W2C,(b.bx0+b.bx1)/2,(b.by0+b.by1)/2);
+    const lc={x:c.x/f+X0,y:c.y/f+Y0};
+    if(m<20)return {s:1,tx:0,ty:0,cx:lc.x,cy:lc.y,score:0,bad:true};
+    const make=(s,r,tx,ty)=>hySim(s,0,tx,ty,c.x,c.y),idScore=hyNCC(P,L,make(1,0,0,0));
+    let best=hySearch(P,L,make,grid);
+    best=hySearch(P,L,make,{s:[best.s],r:[0],tx:hyRange(best.tx,.75,.25),ty:hyRange(best.ty,.75,.25)}); // to ¼ px
+    if(best.score-idScore<.01)best={s:1,tx:0,ty:0,score:idScore};
+    return {s:best.s,tx:best.tx/f,ty:best.ty/f,cx:lc.x,cy:lc.y,score:best.score,bad:best.score<.3};
+  });
+}
+// Detection (cached) and per-block alignment for every product that could use 'detail', so switching is instant.
+async function hyDetailFor(a,snapshot,images,cancelled){
+  const out=[];
+  for(let i=0;i<snapshot.products.length;i++){
+    out.push(null);
+    if(hyDetailBlocked({...a,detail:null},i))continue;
+    await hyTick();if(cancelled())return null;
+    const det=hyDetailOf(snapshot.products[i].assetFingerprint,images[i]);
+    out[i]={det,refs:det.blocks.length?hyRefineDetail(a,snapshot,images,i,det):[]};
+  }
+  return out;
+}
+// Block b of product i as drawn: natural pixels → layout, with its own correction on top of the AI placement.
+function hyBlockPlace(a,p,i,img,ref){return hyCompose(hySim(ref.s,0,ref.tx,ref.ty,ref.cx,ref.cy),hyAiPlace(a,p,i,img));}
+function hyBlockQuad(a,p,i,img,det,b,ref){
+  const T=hyBlockPlace(a,p,i,img,ref),k=1/det.ws,e=det.d;
+  return [[b.bx0-e,b.by0-e],[b.bx1+e,b.by0-e],[b.bx1+e,b.by1+e],[b.bx0-e,b.by1+e]].map(([u,v])=>hyApply(T,u*k,v*k));
+}
+const hySetTf=(g,A)=>g.setTransform(A[0],A[3],A[1],A[4],A[2],A[5]);
+// Paints product i in 'detail' mode onto ctx (whose transform maps layout → output at scale sc): the enabled
+// blocks of the original over the AI's product, shaded like the AI's, minus whatever later layers cover.
+function hyPaintDetail(ctx,a,snapshot,images,modes,i,sc){
+  const p=snapshot.products[i],img=images[i],{det,refs}=a.detail[i],off=new Set(hyPasteState(a.fps[i]).off);
+  const M=hyAiPlace(a,p,i,img),size=Math.max(p.pixels.width,p.pixels.height),pad=size*(.1+hyDetailOpts.feather/100*2);
+  const cs=[[0,0],[img.naturalWidth,0],[img.naturalWidth,img.naturalHeight],[0,img.naturalHeight]].map(([u,v])=>hyApply(M,u,v));
+  const CW=ctx.canvas.width,CH=ctx.canvas.height;
+  const X0=clamp(Math.floor((Math.min(...cs.map(q=>q.x))-pad)*sc),0,CW),Y0=clamp(Math.floor((Math.min(...cs.map(q=>q.y))-pad)*sc),0,CH);
+  const X1=clamp(Math.ceil((Math.max(...cs.map(q=>q.x))+pad)*sc),0,CW),Y1=clamp(Math.ceil((Math.max(...cs.map(q=>q.y))+pad)*sc),0,CH);
+  const bw=X1-X0,bh=Y1-Y0;if(bw<2||bh<2)return;
+  const S=[sc,0,-X0,0,sc,-Y0]; // layout → patch pixels
+  const P=hyCanvas(bw,bh),pg=P.getContext('2d',{willReadFrequently:true});pg.imageSmoothingEnabled=true;pg.imageSmoothingQuality='high';
+  const T=hyCanvas(bw,bh),tg=T.getContext('2d');tg.imageSmoothingEnabled=true;tg.imageSmoothingQuality='high';
+  let any=false;
+  det.blocks.forEach((b,k)=>{
+    if(off.has(b.id))return;
+    const TB=hyCompose(S,hyBlockPlace(a,p,i,img,refs[k])),u0=b.cx0/det.ws,v0=b.cy0/det.ws,uw=b.cw/det.ws,vh=b.ch/det.ws;
+    const q=[[u0,v0],[u0+uw,v0],[u0+uw,v0+vh],[u0,v0+vh]].map(([u,v])=>hyApply(TB,u,v));
+    const rx0=clamp(Math.floor(Math.min(...q.map(t=>t.x))),0,bw),ry0=clamp(Math.floor(Math.min(...q.map(t=>t.y))),0,bh);
+    const rx1=clamp(Math.ceil(Math.max(...q.map(t=>t.x))),0,bw),ry1=clamp(Math.ceil(Math.max(...q.map(t=>t.y))),0,bh);
+    if(rx1-rx0<1||ry1-ry0<1)return;
+    tg.save();tg.setTransform(1,0,0,1,0,0);tg.clearRect(rx0,ry0,rx1-rx0,ry1-ry0);tg.beginPath();tg.rect(rx0,ry0,rx1-rx0,ry1-ry0);tg.clip();
+    hySetTf(tg,TB);tg.globalCompositeOperation='source-over';tg.drawImage(img,0,0);
+    tg.globalCompositeOperation='destination-in';tg.drawImage(hyBlockMask(det,b,hyDetailOpts.feather),u0,v0,uw,vh);
+    tg.restore();
+    pg.drawImage(T,rx0,ry0,rx1-rx0,ry1-ry0,rx0,ry0,rx1-rx0,ry1-ry0);any=true;
+  });
+  if(!any)return;
+  // Shading: the patch keeps the original's strokes but takes on the AI's light and tint. Both are low-passed
+  // (normalised over the patch, via the blur of premultiplied pixels) and the original is scaled, per channel, by
+  // their ratio — like light falling on printed ink, so dark text stays dark and sharp. At strength s the ratio
+  // is raised to s: 0 leaves the original pixels exactly as they are, 1 matches the AI's tone around the text.
+  const s=hyDetailOpts.light/100;
+  if(s>0){
+    const rho=Math.max(2,size*.03*sc).toFixed(1);
+    const am=hyCanvas(bw,bh),amg=am.getContext('2d');amg.putImageData(ctx.getImageData(X0,Y0,bw,bh),0,0);
+    amg.globalCompositeOperation='destination-in';amg.drawImage(P,0,0);
+    const low=src=>{const o=hyCanvas(bw,bh),og=o.getContext('2d',{willReadFrequently:true});og.filter='blur('+rho+'px)';og.drawImage(src,0,0);return og.getImageData(0,0,bw,bh).data;};
+    const AL=low(am),PL=low(P),pd=pg.getImageData(0,0,bw,bh),d=pd.data;
+    for(let j=0;j<d.length;j+=4){
+      if(!d[j+3]||PL[j+3]<8||AL[j+3]<8)continue;
+      for(let q=j;q<j+3;q++)d[q]*=Math.pow(clamp((AL[q]+6)/(PL[q]+6),.25,4),s);
+    }
+    pg.putImageData(pd,0,0);
+  }
+  // Later layers stay in front: cut out where they are (as pasted, or as the AI drew them in 'detail' mode).
+  pg.globalCompositeOperation='destination-out';
+  for(let j=i+1;j<snapshot.products.length;j++){
+    const q=snapshot.products[j],im=images[j];
+    hySetTf(pg,hyCompose(S,modes[j]==='detail'?hyAiPlace(a,q,j,im):hyPlace(q,im.naturalWidth,im.naturalHeight)));pg.drawImage(im,0,0);
+  }
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(P,X0,Y0);ctx.restore();
+}
+// The "保護範圍" view: every block of a 'detail' product outlined where it is pasted (green = original,
+// yellow = could not be lined up well, grey dashed = switched off and left to the AI).
+function hyDrawProtect(ctx,a,snapshot,images,modes){
+  const {W,H}=a,lw=Math.max(1.5,Math.max(W,H)/700);
+  snapshot.products.forEach((p,i)=>{
+    if(modes[i]!=='detail'){
+      ctx.save();ctx.lineWidth=lw;ctx.setLineDash([lw*4,lw*3]);ctx.strokeStyle='rgba(141,211,255,.8)';
+      ctx.beginPath();p.corners.forEach((q,k)=>k?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.stroke();ctx.restore();return;
+    }
+    const {det,refs}=a.detail[i],off=new Set(hyPasteState(a.fps[i]).off);
+    det.blocks.forEach((b,k)=>{
+      const q=hyBlockQuad(a,p,i,images[i],det,b,refs[k]),on=!off.has(b.id),bad=refs[k].bad;
+      ctx.save();ctx.lineWidth=lw;ctx.beginPath();q.forEach((t,n)=>n?ctx.lineTo(t.x,t.y):ctx.moveTo(t.x,t.y));ctx.closePath();
+      if(on){ctx.fillStyle=bad?'rgba(255,209,102,.2)':'rgba(124,240,189,.16)';ctx.fill();ctx.strokeStyle=bad?'#ffd166':'#7cf0bd';}
+      else{ctx.setLineDash([lw*4,lw*3]);ctx.strokeStyle='rgba(210,220,235,.8)';}
+      ctx.stroke();ctx.restore();
+    });
+  });
 }
 
 // ---- 混合模式：流程與介面 ----
@@ -4440,7 +4720,9 @@ async function hyRenderView(view,snapshot,dims=null){
   hyDrawCorrected(ctx,a,hySource,w/a.W);
   if(view!=='ai'){
     const images=await Promise.all(snapshot.products.map(p=>decodeAsset(p.src)));
-    snapshot.products.forEach((p,i)=>paintProduct(ctx,p,images[i]));
+    const modes=snapshot.products.map((p,i)=>hyPasteMode(a,i));
+    snapshot.products.forEach((p,i)=>modes[i]==='detail'?hyPaintDetail(ctx,a,snapshot,images,modes,i,w/a.W):paintProduct(ctx,p,images[i]));
+    if(view==='protect')hyDrawProtect(ctx,a,snapshot,images,modes);
   }
   if(view==='check')hyDrawCheck(ctx,a,snapshot);
   return c;
@@ -4492,7 +4774,10 @@ async function hyBuildViews(snapshot){
   Object.values(hyViewUrls).forEach(u=>URL.revokeObjectURL(u));
   for(const k in hyFullUrls){URL.revokeObjectURL(hyFullUrls[k]);delete hyFullUrls[k];}
   const crop=hyCheckCrop(hyAnalysis,snapshot);hyAnalysis.cropped=!!crop;
-  for(const [key,v,r] of [['result','result',null],['ai','ai',null],['check','check',crop],['aiCheck','ai',crop]]){
+  if(hyView==='protect'&&!hyAnyDetail())hyView='result';
+  const views=[['result','result',null],['ai','ai',null],['check','check',crop],['aiCheck','ai',crop]];
+  if(hyAnyDetail())views.push(['protect','protect',crop]);
+  for(const [key,v,r] of views){
     const big=await hyRenderView(v,snapshot),src=r||{x:0,y:0,w:big.width,h:big.height},k=Math.min(900/Math.max(src.w,src.h),1.6);
     const sm=hyCanvas(Math.round(src.w*k),Math.round(src.h*k)),sg=sm.getContext('2d');
     sg.imageSmoothingQuality='high';sg.drawImage(big,src.x,src.y,src.w,src.h,0,0,sm.width,sm.height);
@@ -4509,6 +4794,9 @@ async function hyAnalyze(){
     const a=await hyAlign(snapshot,images,hySource,()=>run!==hyRunId);
     if(!a||run!==hyRunId)return;
     a.items=hyIssues(a,snapshot);a.verdict=hyVerdict(a.items);a.out=fullQualitySize(snapshot);
+    a.fps=snapshot.products.map(p=>p.assetFingerprint);
+    a.detail=await hyDetailFor(a,snapshot,images,()=>run!==hyRunId);
+    if(!a.detail||run!==hyRunId)return;
     hyAnalysis=a;hyView=a.verdict.cls==='ok'?'result':'check';
     await hyBuildViews(snapshot);
   }catch(err){if(run===hyRunId){hyAnalysis=null;hyError=err.message;}}
@@ -4559,16 +4847,18 @@ async function hyDownload(){
   finally{hyRenderPanel();}
 }
 // Every preview says what it shows, so the AI picture is never mistaken for the result.
-const HY_VIEW_LABEL={result:'成品・商品是原圖',check:'檢查標示',ai:'AI 原圖・商品還沒貼回'};
+const HY_VIEW_LABEL={result:'成品・商品是原圖',check:'檢查標示',protect:'保護範圍',ai:'AI 原圖・商品還沒貼回'};
+const hyViewLabel=view=>view==='result'&&hyAnyDetail()?'成品・文字與細節是原圖':HY_VIEW_LABEL[view];
+const hyZoomedView=view=>view==='check'||view==='protect';
 function hyShowView(view,holding=false){
   if(!holding)hyView=view;
   const shown=holding?'ai':view,img=document.getElementById('hyPreviewImg');
-  if(img)img.src=hyViewUrls[holding&&hyView==='check'?'aiCheck':shown]||'';
+  if(img)img.src=hyViewUrls[holding&&hyZoomedView(hyView)?'aiCheck':shown]||'';
   const pv=img?.parentElement;
   if(pv){
-    pv.classList.toggle('zoomed',shown==='check'&&!!hyAnalysis?.cropped);
+    pv.classList.toggle('zoomed',hyZoomedView(shown)&&!!hyAnalysis?.cropped);
     pv.classList.toggle('showingAi',shown==='ai');
-    const badge=pv.querySelector('.hyBadge');if(badge)badge.textContent=HY_VIEW_LABEL[shown];
+    const badge=pv.querySelector('.hyBadge');if(badge)badge.textContent=hyViewLabel(shown);
   }
   document.querySelectorAll('#hyResult .hyViewTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===hyView)));
 }
@@ -4579,7 +4869,7 @@ async function hyOpenFull(){
   const view=hyView,snapshot=await readyLayout();
   if(hyAnalysis.layoutId!==snapshot.layoutId){alert('排版改過了，正在重新檢查，完成後再開啟。');return;}
   // The result and the AI picture open at the chosen download size, so what is checked here is what gets saved.
-  const d=view==='check'?{w:hyAnalysis.W,h:hyAnalysis.H}:hyOutDims(hyAnalysis),key=view+':'+d.w;
+  const d=hyZoomedView(view)?{w:hyAnalysis.W,h:hyAnalysis.H}:hyOutDims(hyAnalysis),key=view+':'+d.w;
   if(!hyFullUrls[key]){
     const btn=document.getElementById('hyFullBtn'),label=btn?.textContent;
     if(btn){btn.disabled=true;btn.textContent='正在準備 '+d.w+'×'+d.h+'…';}
@@ -4592,9 +4882,9 @@ async function hyOpenFull(){
   document.getElementById('hyLightbox')?.remove();
   const box=document.createElement('div');box.id='hyLightbox';box.className='hyLightbox';
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','原尺寸檢視');
-  box.innerHTML='<div class="hyLbBar"><b'+(view==='ai'?' class="isAi"':'')+'>'+HY_VIEW_LABEL[view]+'</b><span>'+d.w+' × '+d.h+'</span>'
+  box.innerHTML='<div class="hyLbBar"><b'+(view==='ai'?' class="isAi"':'')+'>'+hyViewLabel(view)+'</b><span>'+d.w+' × '+d.h+'</span>'
     +'<button type="button" class="secondary" data-act="fit">符合視窗</button><button type="button" class="secondary" data-act="close" aria-label="關閉">✕ 關閉</button></div>'
-    +'<div class="hyLbBody"><img alt="'+HY_VIEW_LABEL[view]+'" src="'+hyFullUrls[key]+'"></div>';
+    +'<div class="hyLbBody"><img alt="'+hyViewLabel(view)+'" src="'+hyFullUrls[key]+'"></div>';
   document.body.appendChild(box);
   const close=()=>{box.remove();document.removeEventListener('keydown',onKey);};
   const onKey=e=>{if(e.key==='Escape')close();};
@@ -4628,11 +4918,13 @@ function hyRenderPanel(){
   if(hyBusy){box.innerHTML='<div class="hyBusy"><span class="hySpin" aria-hidden="true"></span>正在對齊並檢查每個商品…</div>';dl.disabled=true;dl.textContent='下載成品 PNG';return;}
   if(hyError){box.innerHTML='<div class="hyVerdict bad"><b>✕ 無法使用這張圖</b><span>'+hyEsc(hyError)+'</span></div>';dl.disabled=true;return;}
   if(!hyAnalysis){box.innerHTML=HY_EMPTY;dl.disabled=true;dl.textContent='下載成品 PNG';return;}
-  const v=hyAnalysis.verdict,ratio=selectedCanvasRatio.replace('/',':');
-  box.innerHTML='<div class="hyVerdict '+v.cls+'"><b>'+v.title+'</b><span>'+v.sub+'</span></div>'
-    +'<div class="hyViewTabs" role="group" aria-label="預覽">'+[['result','成品'],['check','檢查標示'],['ai','AI 原圖']].map(([k,t])=>'<button type="button" data-view="'+k+'" aria-pressed="false">'+t+'</button>').join('')+'</div>'
+  const v=hyAnalysis.verdict,ratio=selectedCanvasRatio.replace('/',':'),anyDetail=hyAnyDetail();
+  const tabs=[['result','成品'],['check','檢查標示'],...(anyDetail?[['protect','保護範圍']]:[]),['ai','AI 原圖']];
+  box.innerHTML='<div class="hyVerdict '+v.cls+'"><b>'+v.title+'</b><span>'+(anyDetail&&v.cls==='ok'?'文字、Logo 和線條是原圖；商品其他部分、場景、影子和光線由 AI 畫。':v.sub)+'</span></div>'
+    +'<div class="hyViewTabs" role="group" aria-label="預覽" style="grid-template-columns:repeat('+tabs.length+',1fr)">'+tabs.map(([k,t])=>'<button type="button" data-view="'+k+'" aria-pressed="false">'+t+'</button>').join('')+'</div>'
     +'<div class="hyPreview"><img id="hyPreviewImg" alt="混合模式預覽"><span class="hyBadge"></span></div>'
     +'<div class="hyPreviewTools"><button type="button" class="secondary" id="hyCompareBtn" title="按住時顯示 AI 原圖，放開回到目前的預覽">按住比對 AI 原圖</button><button type="button" class="secondary" id="hyFullBtn">🔍 原尺寸檢視</button></div>'
+    +hyPasteHtml(hyAnalysis)
     +'<ul class="hyChecks">'+hyAnalysis.items.map(it=>'<li class="'+HY_LEVEL[it.level]+'"><i aria-hidden="true"></i><div><b>'+hyEsc(it.title)+'</b>'+hyEsc(it.text)+'</div></li>').join('')+'</ul>'
     +(v.cls==='ok'?'':'<div class="hyTip"><b>重新生成小提醒</b>只附排版底圖、比例選 '+ratio+'、一次生成到位，不要在 SLAB 多輪修改。新圖直接 Ctrl+V，會取代這張並重新檢查。</div>');
   dl.disabled=false;dl.textContent=hyDownloaded?'✓ 已下載，再下載一次':v.cls==='bad'?'仍要下載成品 PNG':'下載成品 PNG';
@@ -4649,7 +4941,118 @@ function hyRenderPanel(){
   cmp.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')hold(false);});
   cmp.addEventListener('blur',()=>cmp.classList.contains('holding')&&hold(false));
   box.querySelector('#hyFullBtn').addEventListener('click',()=>hyOpenFull().catch(err=>alert(err.message)));
+  box.querySelectorAll('.hySeg button').forEach(b=>b.addEventListener('click',()=>hySetPasteMode(+b.dataset.pi,b.dataset.mode)));
+  box.querySelector('#hyDetailEdit')?.addEventListener('click',()=>hyOpenDetailEditor().catch(err=>alert(err.message)));
   hyShowView(hyView);
+}
+// 「貼回方式」: one row per product with its mode and, in 'detail', how many blocks are protected.
+function hyPasteHtml(a){
+  const rows=a.products.map((r,i)=>{
+    const blocked=hyDetailBlocked(a,i),mode=hyPasteMode(a,i),name=hyEsc(r.ref+' '+hyShortName(r.name));
+    let note='';
+    if(blocked)note=blocked+'，只能整個貼回。';
+    else if(mode==='detail'){
+      const {det,refs}=a.detail[i],off=new Set(hyPasteState(a.fps[i]).off);
+      const on=det.blocks.filter(b=>!off.has(b.id)).length,bad=det.blocks.filter((b,k)=>!off.has(b.id)&&refs[k].bad).length;
+      note='保護 '+on+' 塊'+(on<det.blocks.length?'（關掉 '+(det.blocks.length-on)+' 塊）':'')+(bad?'，'+bad+' 塊對不準，在「保護範圍」用黃框標示。':'。');
+    }
+    const btn=(m,t,dis)=>'<button type="button" data-pi="'+i+'" data-mode="'+m+'" aria-pressed="'+(mode===m)+'"'+(dis?' disabled':'')+'>'+t+'</button>';
+    return '<div class="hyPasteRow"><span class="nm" title="'+name+'">'+name+'</span><div class="hySeg" role="group" aria-label="'+name+' 的貼回方式">'
+      +btn('full','整個商品',false)+btn('detail','只保護文字',!!blocked)+'</div>'+(note?'<small>'+hyEsc(note)+'</small>':'')+'</div>';
+  }).join('');
+  return '<div class="hyPaste"><div class="hyPasteHead"><b>貼回方式</b><span>「只保護文字」：文字、Logo、線條用原圖，商品其他部分保留 AI 畫的光影和質感。</span></div>'
+    +rows+(hyAnyDetail(a)?'<button type="button" class="secondary hyPasteEdit" id="hyDetailEdit">調整保護範圍…</button>':'')+'</div>';
+}
+// Re-renders the previews after a paste setting changed (the analysis itself stays).
+async function hyRebuildViews(){
+  const snapshot=await readyLayout();
+  if(!hyAnalysis||hyAnalysis.layoutId!==snapshot.layoutId){hyScheduleRecheck();return;}
+  await hyBuildViews(snapshot);
+}
+async function hySetPasteMode(i,mode){
+  const a=hyAnalysis;if(!a||hyBusy||hyPasteMode(a,i)===mode)return;
+  hyPasteState(a.fps[i]).mode=mode;
+  if(mode==='detail')hyView='protect'; // show what is protected right away
+  document.querySelectorAll('#hyResult .hySeg button').forEach(b=>b.disabled=true);
+  try{await hyRebuildViews();}catch(err){alert(err.message);}
+  hyRenderPanel();
+}
+// 「調整保護範圍」: the result around the products, every block clickable to switch between the original and the
+// AI's version, plus the two blend settings. Changes render live; 完成 updates the previews and the download.
+async function hyOpenDetailEditor(){
+  const a=hyAnalysis;if(!a||!hySource||!hyAnyDetail(a))return;
+  const snapshot=await readyLayout();
+  if(a.layoutId!==snapshot.layoutId){alert('排版改過了，正在重新檢查，完成後再開啟。');return;}
+  const images=await Promise.all(snapshot.products.map(p=>decodeAsset(p.src)));
+  const crop=hyCheckCrop(a,snapshot)||{x:0,y:0,w:a.W,h:a.H};
+  document.getElementById('hyLightbox')?.remove();
+  const box=document.createElement('div');box.id='hyLightbox';box.className='hyLightbox hyEditor';
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','調整保護範圍');
+  const opts=hyDetailOpts;
+  box.innerHTML='<div class="hyLbBar hyEdBar"><b>調整保護範圍</b>'
+    +'<label>邊緣柔和度<input type="range" data-opt="feather" min="0.3" max="3" step="0.1" value="'+opts.feather+'"><output>'+opts.feather.toFixed(1)+'%</output></label>'
+    +'<label>光影融合<input type="range" data-opt="light" min="0" max="100" step="5" value="'+opts.light+'"><output>'+opts.light+'%</output></label>'
+    +'<label class="hyEdChk"><input type="checkbox" data-act="outline" checked>顯示框線</label>'
+    +'<span class="hyEdState" aria-live="polite"></span>'
+    +'<button type="button" class="secondary" data-act="reset">重設</button><button type="button" data-act="done">完成</button></div>'
+    +'<div class="hyEdHint">點框切換：<i class="on"></i>綠框用原圖　<i class="bad"></i>黃框是對不太準的區塊　<i class="off"></i>灰色虛線交給 AI。「光影融合」0% 時文字區完全是原圖的像素。</div>'
+    +'<div class="hyLbBody"><div class="hyEdStage"><img alt="保護範圍預覽"><svg viewBox="'+[crop.x,crop.y,crop.w,crop.h].map(v=>v.toFixed(1)).join(' ')+'" preserveAspectRatio="none"></svg></div></div>';
+  document.body.appendChild(box);
+  const stage=box.querySelector('.hyEdStage'),img=stage.querySelector('img'),svg=stage.querySelector('svg'),state=box.querySelector('.hyEdState'),body=box.querySelector('.hyLbBody');
+  const fit=()=>{const bw=body.clientWidth-24,bh=body.clientHeight-24;stage.style.width=Math.max(200,Math.min(bw,bh*crop.w/crop.h))+'px';};
+  fit();
+  const drawBlocks=()=>{
+    let html='';
+    snapshot.products.forEach((p,i)=>{
+      if(hyPasteMode(a,i)!=='detail')return;
+      const {det,refs}=a.detail[i],off=new Set(hyPasteState(a.fps[i]).off);
+      det.blocks.forEach((b,k)=>{
+        const q=hyBlockQuad(a,p,i,images[i],det,b,refs[k]),cls=off.has(b.id)?'off':refs[k].bad?'bad':'on';
+        html+='<polygon class="blk '+cls+'" data-pi="'+i+'" data-id="'+b.id+'" points="'+q.map(t=>t.x.toFixed(1)+','+t.y.toFixed(1)).join(' ')+'"><title>'+(cls==='off'?'交給 AI（點一下改用原圖）':'用原圖（點一下交給 AI）')+'</title></polygon>';
+      });
+    });
+    svg.innerHTML=html;
+  };
+  let timer=0,seq=0,url='';
+  const render=()=>{
+    clearTimeout(timer);state.textContent='更新中…';
+    timer=setTimeout(async()=>{
+      const my=++seq,k=clamp(1800/crop.w,1,2.5);
+      try{
+        const c=await hyRenderView('result',snapshot,{w:Math.round(a.W*k),h:Math.round(a.H*k)});if(my!==seq)return;
+        const sm=hyCanvas(Math.round(crop.w*k),Math.round(crop.h*k));sm.getContext('2d').drawImage(c,crop.x*k,crop.y*k,crop.w*k,crop.h*k,0,0,sm.width,sm.height);
+        const u=URL.createObjectURL(await new Promise(r=>sm.toBlob(r,'image/jpeg',.92)));if(my!==seq){URL.revokeObjectURL(u);return;}
+        if(url)URL.revokeObjectURL(url);url=u;img.src=u;state.textContent='';
+      }catch(err){state.textContent=err.message;}
+    },120);
+  };
+  svg.addEventListener('click',e=>{
+    const t=e.target.closest('.blk');if(!t)return;
+    const st=hyPasteState(a.fps[+t.dataset.pi]),id=+t.dataset.id,off=new Set(st.off);
+    off.has(id)?off.delete(id):off.add(id);st.off=[...off];drawBlocks();render();
+  });
+  box.querySelectorAll('input[data-opt]').forEach(inp=>inp.addEventListener('input',()=>{
+    const v=+inp.value,key=inp.dataset.opt;hyDetailOpts[key]=v;
+    inp.nextElementSibling.textContent=key==='feather'?v.toFixed(1)+'%':v+'%';render();
+  }));
+  box.querySelector('[data-act="outline"]').addEventListener('change',e=>stage.classList.toggle('noOutline',!e.target.checked));
+  box.querySelector('[data-act="reset"]').addEventListener('click',()=>{
+    Object.assign(hyDetailOpts,HY_DETAIL_DEFAULT);
+    snapshot.products.forEach((p,i)=>{if(hyPasteMode(a,i)==='detail')hyPasteState(a.fps[i]).off=[];});
+    box.querySelectorAll('input[data-opt]').forEach(inp=>{const v=hyDetailOpts[inp.dataset.opt];inp.value=v;inp.nextElementSibling.textContent=inp.dataset.opt==='feather'?v.toFixed(1)+'%':v+'%';});
+    drawBlocks();render();
+  });
+  const close=async()=>{
+    clearTimeout(timer);seq++;box.remove();document.removeEventListener('keydown',onKey);if(url)URL.revokeObjectURL(url);
+    hySaveDetailOpts();hyDownloaded=false;
+    try{await hyRebuildViews();}catch(err){alert(err.message);}
+    hyRenderPanel();
+  };
+  const onKey=e=>{if(e.key==='Escape')close();};
+  document.addEventListener('keydown',onKey);
+  box.querySelector('[data-act="done"]').addEventListener('click',close);
+  drawBlocks();render();
+  box.querySelector('[data-act="done"]').focus();
 }
 (function initHybrid(){
   const zone=document.getElementById('hyDropZone'),input=document.getElementById('hyInput');
