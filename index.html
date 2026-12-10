@@ -448,13 +448,26 @@ button:disabled{cursor:not-allowed;background:#2a2f3d!important;color:#6b7383!im
 .hyViewTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:8px;background:#0c0f15;border:1px solid var(--line);border-radius:10px;padding:3px}
 .hyViewTabs button{padding:6px 4px;font-size:11.5px;font-weight:800;border-radius:7px;background:transparent;color:#9aa3b2}
 .hyViewTabs button[aria-pressed="true"]{background:#2a3246;color:#f5f7fb}
-.hyPreview{position:relative;margin-top:6px;border-radius:10px;overflow:hidden;background:#0c0f15;cursor:zoom-in;user-select:none;-webkit-user-select:none;touch-action:none}
+.hyPreview{position:relative;margin-top:6px;border-radius:10px;overflow:hidden;background:#0c0f15}
 .hyPreview:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hyPreview img{display:block;width:100%;height:auto;-webkit-user-drag:none}
-.hyHold{position:absolute;left:8px;bottom:8px;font-size:10.5px;font-weight:700;background:rgba(6,8,14,.66);color:#e8eef8;padding:3px 9px;border-radius:999px;pointer-events:none}
-.hyPreview.holding .hyHold{background:#ffd166;color:#2a1400}
+.hyBadge{position:absolute;left:8px;bottom:8px;font-size:10.5px;font-weight:800;background:rgba(6,8,14,.7);color:#7cf0bd;padding:3px 9px;border-radius:999px;pointer-events:none}
+.hyPreview.showingAi .hyBadge{background:#ffd166;color:#2a1400}
+.hyPreview.showingAi{box-shadow:inset 0 0 0 2px #ffd166}
+.hyPreviewTools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.hyPreviewTools button{padding:7px 6px;font-size:11.5px;user-select:none;-webkit-user-select:none;touch-action:none}
+#hyCompareBtn.holding{background:#ffd166;color:#2a1400;border-color:#ffd166}
+.hyLightbox{position:fixed;inset:0;z-index:9999;background:rgba(4,6,10,.92);display:grid;grid-template-rows:auto 1fr}
+.hyLbBar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#11141c;border-bottom:1px solid var(--line)}
+.hyLbBar b{color:#7cf0bd;font-size:13px;white-space:nowrap}
+.hyLbBar b.isAi{color:#ffd166}
+.hyLbBar span{color:#9aa3b2;font-size:12px;margin-right:auto;white-space:nowrap}
+.hyLbBar button{width:auto;flex:none;padding:7px 14px;font-size:12px;white-space:nowrap}
+.hyLbBody{overflow:auto;min-height:0}
+.hyLbBody img{display:block;margin:0 auto;max-width:none}
+.hyLightbox.fit .hyLbBody{display:grid;place-items:center}
+.hyLightbox.fit .hyLbBody img{max-width:100%;max-height:calc(100vh - 60px)}
 .hyPreview.zoomed::before{content:"已放大到商品區域";position:absolute;right:8px;top:8px;font-size:10.5px;font-weight:700;background:rgba(6,8,14,.66);color:#c9d2e0;padding:3px 9px;border-radius:999px;pointer-events:none}
-.hyPreview.holding .hyHold::after{content:"（放開回到預覽）"}
 .hyChecks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .hyChecks li{display:grid;grid-template-columns:18px 1fr;gap:7px;font-size:11.5px;line-height:1.55;color:#aab4c4}
 .hyChecks li b{color:#e8eef8;margin-right:6px;font-size:12px}
@@ -4116,12 +4129,10 @@ function hyInvert(A){
 }
 function hyApply(A,x,y){return {x:A[0]*x+A[1]*y+A[2],y:A[3]*x+A[4]*y+A[5]};}
 function hyToLevel(A,L){return [A[0],A[1]*L.kx/L.ky,A[2]*L.kx,A[3]*L.ky/L.kx,A[4],A[5]*L.ky];}
-// Softened gradient magnitude (|∇|^½) of a lightly blurred luminance: polarity-free, so a product edge still
-// matches when the white layout background became a dark AI background, and strong silhouettes don't drown text.
-function hyGradient(c){
-  const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
-  const L=new Float32Array(w*h),B=new Float32Array(w*h),G=new Float32Array(w*h);
-  for(let i=0,j=0;i<L.length;i++,j+=4)L[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];
+// Softened gradient magnitude (|∇|^½) of a lightly blurred image: polarity-free, so a product edge still matches
+// when the background behind it changed from the layout's to the AI's, and strong silhouettes don't drown text.
+function hyBlurSobel(L,w,h,G,mix){
+  const B=new Float32Array(w*h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     let s=0,n=0;
     for(let yy=Math.max(0,y-1);yy<=Math.min(h-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(w-1,x+1);xx++){s+=L[yy*w+xx];n++;}
@@ -4131,8 +4142,27 @@ function hyGradient(c){
     const i=y*w+x;
     const gx=B[i-w+1]+2*B[i+1]+B[i+w+1]-B[i-w-1]-2*B[i-1]-B[i+w-1];
     const gy=B[i+w-1]+2*B[i+w]+B[i+w+1]-B[i-w-1]-2*B[i-w]-B[i-w+1];
-    G[i]=Math.sqrt(Math.sqrt(gx*gx+gy*gy));
+    G[i]=Math.max(G[i],mix*Math.sqrt(gx*gx+gy*gy));
   }
+}
+function hyGradient(c){ // the AI picture
+  const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+  const L=new Float32Array(w*h),G=new Float32Array(w*h);
+  for(let i=0,j=0;i<L.length;i++,j+=4)L[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];
+  hyBlurSobel(L,w,h,G,1);
+  for(let i=0;i<G.length;i++)G[i]=Math.sqrt(G[i]);
+  return G;
+}
+// The layout reference: products (on a transparent canvas) seen over neutral grey, plus their silhouette edge
+// from the alpha channel. On a white layout a white product (tube, box, bottle) had no visible outline, while the
+// AI picture shows it against a coloured scene — the matcher then slid away from the real position. The alpha
+// edge gives every product an outline whatever its colour, as the AI picture will.
+function hyGradientRef(c){
+  const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+  const L=new Float32Array(w*h),A=new Float32Array(w*h),G=new Float32Array(w*h);
+  for(let i=0,j=0;i<L.length;i++,j+=4){const a=d[j+3]/255;A[i]=d[j+3];L[i]=(.299*d[j]+.587*d[j+1]+.114*d[j+2])*a+128*(1-a);}
+  hyBlurSobel(L,w,h,G,1);hyBlurSobel(A,w,h,G,.5);
+  for(let i=0;i<G.length;i++)G[i]=Math.sqrt(G[i]);
   return G;
 }
 function hyDilate(m,w,h,r){
@@ -4142,13 +4172,13 @@ function hyDilate(m,w,h,r){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let d=-r;d<=r&&!v;d++){const yy=y+d;if(yy>=0&&yy<h&&t[yy*w+x])v=1;}o[y*w+x]=v;}
   return o;
 }
-// One pyramid level: the layout on white, each product's own and visible (not covered by a later layer) mask,
+// One pyramid level: the layout (products only, see hyGradientRef), each product's own and visible (not covered by a later layer) mask,
 // and the AI picture fitted to the canvas (cover, centred) — all at `side` px on the longer edge.
 function hyLevel(snapshot,images,ai,fit,side){
   const W=snapshot.canvas.width,H=snapshot.canvas.height,k=side/Math.max(W,H);
   const w=Math.max(16,Math.round(W*k)),h=Math.max(16,Math.round(H*k)),kx=w/W,ky=h/H;
   const ctxOf=c=>{const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.setTransform(kx,0,0,ky,0,0);return g;};
-  const lc=hyCanvas(w,h),lg=ctxOf(lc);lg.fillStyle='#fff';lg.fillRect(0,0,W,H);
+  const lc=hyCanvas(w,h),lg=ctxOf(lc);
   snapshot.products.forEach((p,i)=>paintProduct(lg,p,images[i]));
   const masks=snapshot.products.map((p,i)=>{
     const c=hyCanvas(w,h),g=ctxOf(c);paintProduct(g,p,images[i]);
@@ -4159,7 +4189,7 @@ function hyLevel(snapshot,images,ai,fit,side){
   const vis=masks.map((m,i)=>{const v=new Uint8Array(m);for(let j=i+1;j<masks.length;j++){const o=masks[j];for(let q=0;q<v.length;q++)if(o[q])v[q]=0;}return v;});
   const any=new Uint8Array(w*h);masks.forEach(m=>{for(let q=0;q<any.length;q++)if(m[q])any[q]=1;});
   const ac=hyCanvas(w,h),ag=ctxOf(ac);ag.drawImage(ai,fit.x,fit.y,fit.w,fit.h);
-  return {w,h,kx,ky,GL:hyGradient(lc),GA:hyGradient(ac),masks,vis,any};
+  return {w,h,kx,ky,GL:hyGradientRef(lc),GA:hyGradient(ac),masks,vis,any};
 }
 // Sample points (x, y, layout gradient) on a dilated mask, minus `exclude`; capped so fine levels stay fast.
 function hyPoints(L,mask,r,exclude,cap=24000){
@@ -4232,12 +4262,13 @@ async function hyAlign(snapshot,images,ai,cancelled=()=>false){
     products.push(res);
     if(visArea<W*H*.002||res.visible<.25){res.skipped=true;continue;}
     const others=Lv=>{const u=new Uint8Array(Lv.w*Lv.h);Lv.vis.forEach((v,j)=>{if(j!==i)for(let q=0;q<u.length;q++)if(v[q])u[q]=1;});return u;};
-    const ptsOf=Lv=>hyPoints(Lv,Lv.vis[i],2,others(Lv));
+    // The wide coarse grid (tens of thousands of candidates) only needs a sparse sample of points to rank them.
+    const ptsOf=(Lv,cap)=>hyPoints(Lv,Lv.vis[i],2,others(Lv),cap);
     const make=(s,r,tx,ty)=>hyCompose(G,hySim(s,r,tx,ty,pcx,pcy));
     let st=2/coarse.kx,reach=Math.max(size*.3,8/coarse.kx);reach=Math.round(reach/st)*st;
-    let best=hySearch(ptsOf(coarse),coarse,make,{s:hyRange(1,.16,.04),r:hyRange(0,12,4),tx:hyRange(0,reach,st),ty:hyRange(0,reach,st)});
+    let best=hySearch(ptsOf(coarse,1000),coarse,make,{s:hyRange(1,.16,.04),r:hyRange(0,12,4),tx:hyRange(0,reach,st),ty:hyRange(0,reach,st)});
     st=1/mid.kx;
-    best=hySearch(ptsOf(mid),mid,make,{s:hyRange(best.s,.03,.01),r:hyRange(best.r,3,1),tx:hyRange(best.tx,3*st,st),ty:hyRange(best.ty,3*st,st)});
+    best=hySearch(ptsOf(mid,5000),mid,make,{s:hyRange(best.s,.03,.01),r:hyRange(best.r,3,1),tx:hyRange(best.tx,3*st,st),ty:hyRange(best.ty,3*st,st)});
     const fp=ptsOf(fine);st=1/fine.kx;
     best=hySearch(fp,fine,make,{s:hyRange(best.s,.01,.005),r:hyRange(best.r,1,.5),tx:hyRange(best.tx,2*st,st),ty:hyRange(best.ty,2*st,st)});
     const idScore=hyNCC(fp,fine,hyToLevel(make(1,0,0,0),fine));
@@ -4400,6 +4431,7 @@ function hyCheckCrop(a,snapshot){
 }
 async function hyBuildViews(snapshot){
   Object.values(hyViewUrls).forEach(u=>URL.revokeObjectURL(u));
+  for(const k in hyFullUrls){URL.revokeObjectURL(hyFullUrls[k]);delete hyFullUrls[k];}
   const crop=hyCheckCrop(hyAnalysis,snapshot);hyAnalysis.cropped=!!crop;
   for(const [key,v,r] of [['result','result',null],['ai','ai',null],['check','check',crop],['aiCheck','ai',crop]]){
     const big=await hyRenderView(v,snapshot),src=r||{x:0,y:0,w:big.width,h:big.height},k=Math.min(900/Math.max(src.w,src.h),1.6);
@@ -4464,11 +4496,48 @@ async function hyDownload(){
   }catch(err){alert(err.message);}
   finally{hyRenderPanel();}
 }
-function hyShowView(view){
-  hyView=view;
-  const img=document.getElementById('hyPreviewImg');if(img&&hyViewUrls[view])img.src=hyViewUrls[view];
-  img?.parentElement.classList.toggle('zoomed',view==='check'&&!!hyAnalysis?.cropped);
-  document.querySelectorAll('#hyResult .hyViewTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+// Every preview says what it shows, so the AI picture is never mistaken for the result.
+const HY_VIEW_LABEL={result:'成品・商品是原圖',check:'檢查標示',ai:'AI 原圖・商品還沒貼回'};
+function hyShowView(view,holding=false){
+  if(!holding)hyView=view;
+  const shown=holding?'ai':view,img=document.getElementById('hyPreviewImg');
+  if(img)img.src=hyViewUrls[holding&&hyView==='check'?'aiCheck':shown]||'';
+  const pv=img?.parentElement;
+  if(pv){
+    pv.classList.toggle('zoomed',shown==='check'&&!!hyAnalysis?.cropped);
+    pv.classList.toggle('showingAi',shown==='ai');
+    const badge=pv.querySelector('.hyBadge');if(badge)badge.textContent=HY_VIEW_LABEL[shown];
+  }
+  document.querySelectorAll('#hyResult .hyViewTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===hyView)));
+}
+// Full-size view in an overlay (100% pixels, scrollable), so package text can be checked up close.
+const hyFullUrls={};
+async function hyOpenFull(){
+  if(!hyAnalysis||!hySource)return;
+  const view=hyView,snapshot=await readyLayout();
+  if(hyAnalysis.layoutId!==snapshot.layoutId){alert('排版改過了，正在重新檢查，完成後再開啟。');return;}
+  if(!hyFullUrls[view]){
+    const c=await hyRenderView(view,snapshot);
+    hyFullUrls[view]=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png')));
+  }
+  document.getElementById('hyLightbox')?.remove();
+  const box=document.createElement('div');box.id='hyLightbox';box.className='hyLightbox';
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','原尺寸檢視');
+  box.innerHTML='<div class="hyLbBar"><b'+(view==='ai'?' class="isAi"':'')+'>'+HY_VIEW_LABEL[view]+'</b><span>'+hyAnalysis.W+' × '+hyAnalysis.H+'</span>'
+    +'<button type="button" class="secondary" data-act="fit">符合視窗</button><button type="button" class="secondary" data-act="close" aria-label="關閉">✕ 關閉</button></div>'
+    +'<div class="hyLbBody"><img alt="'+HY_VIEW_LABEL[view]+'" src="'+hyFullUrls[view]+'"></div>';
+  document.body.appendChild(box);
+  const close=()=>{box.remove();document.removeEventListener('keydown',onKey);};
+  const onKey=e=>{if(e.key==='Escape')close();};
+  document.addEventListener('keydown',onKey);
+  box.querySelector('[data-act="close"]').addEventListener('click',close);
+  const fitBtn=box.querySelector('[data-act="fit"]');
+  fitBtn.addEventListener('click',()=>{const on=box.classList.toggle('fit');fitBtn.textContent=on?'100% 原尺寸':'符合視窗';});
+  // Open centred on the products, where the text to check is.
+  const body=box.querySelector('.hyLbBody'),b=snapshot.products.map(p=>p.rotatedBounds);
+  const cx=(Math.min(...b.map(q=>q.left))+Math.max(...b.map(q=>q.right)))/2,cy=(Math.min(...b.map(q=>q.top))+Math.max(...b.map(q=>q.bottom)))/2;
+  requestAnimationFrame(()=>{body.scrollLeft=cx-body.clientWidth/2;body.scrollTop=cy-body.clientHeight/2;});
+  box.querySelector('[data-act="close"]').focus();
 }
 const HY_EMPTY='<ul class="hyEmpty"><li><b>校正畫面</b>AI 整張拉近、拉遠或偏移時，自動縮放回排版的位置</li><li><b>貼回原商品</b>用你上傳的商品原圖蓋回去，包裝和文字不會變</li><li><b>逐一檢查</b>標出 AI 移動、放大或轉向的商品，告訴你要不要重新生成</li></ul>';
 function hyRenderPanel(){
@@ -4490,18 +4559,24 @@ function hyRenderPanel(){
   const v=hyAnalysis.verdict,ratio=selectedCanvasRatio.replace('/',':');
   box.innerHTML='<div class="hyVerdict '+v.cls+'"><b>'+v.title+'</b><span>'+v.sub+'</span></div>'
     +'<div class="hyViewTabs" role="group" aria-label="預覽">'+[['result','成品'],['check','檢查標示'],['ai','AI 原圖']].map(([k,t])=>'<button type="button" data-view="'+k+'" aria-pressed="false">'+t+'</button>').join('')+'</div>'
-    +'<div class="hyPreview" tabindex="0" aria-label="成品預覽，按住可比對 AI 原圖"><img id="hyPreviewImg" alt="混合模式預覽"><span class="hyHold">按住圖片：看 AI 原圖</span></div>'
+    +'<div class="hyPreview"><img id="hyPreviewImg" alt="混合模式預覽"><span class="hyBadge"></span></div>'
+    +'<div class="hyPreviewTools"><button type="button" class="secondary" id="hyCompareBtn" title="按住時顯示 AI 原圖，放開回到目前的預覽">按住比對 AI 原圖</button><button type="button" class="secondary" id="hyFullBtn">🔍 原尺寸檢視</button></div>'
     +'<ul class="hyChecks">'+hyAnalysis.items.map(it=>'<li class="'+HY_LEVEL[it.level]+'"><i aria-hidden="true"></i><div><b>'+hyEsc(it.title)+'</b>'+hyEsc(it.text)+'</div></li>').join('')+'</ul>'
     +(v.cls==='ok'?'':'<div class="hyTip"><b>重新生成小提醒</b>只附排版底圖、比例選 '+ratio+'、一次生成到位，不要在 SLAB 多輪修改。新圖直接 Ctrl+V，會取代這張並重新檢查。</div>');
   dl.disabled=false;dl.textContent=hyDownloaded?'✓ 已下載，再下載一次':v.cls==='bad'?'仍要下載成品 PNG':'下載成品 PNG';
   dl.classList.toggle('secondary',v.cls==='bad');
   box.querySelectorAll('.hyViewTabs button').forEach(b=>b.addEventListener('click',()=>hyShowView(b.dataset.view)));
-  const pv=box.querySelector('.hyPreview'),img=pv.querySelector('img');
-  const hold=on=>{pv.classList.toggle('holding',on);img.src=hyViewUrls[on?(hyView==='check'?'aiCheck':'ai'):hyView]||'';};
-  pv.addEventListener('pointerdown',e=>{e.preventDefault();hold(true);});
-  ['pointerup','pointerleave','pointercancel'].forEach(t=>pv.addEventListener(t,()=>pv.classList.contains('holding')&&hold(false)));
-  pv.addEventListener('keydown',e=>{if(e.key===' '&&!e.repeat){e.preventDefault();hold(true);}});
-  pv.addEventListener('keyup',e=>{if(e.key===' ')hold(false);});
+  // Comparison only while the button is held with the main button or the keyboard. The picture itself never
+  // switches, so right-click → 另存／複製圖片 always gets what its label says.
+  const cmp=box.querySelector('#hyCompareBtn');
+  const hold=on=>{cmp.classList.toggle('holding',on);hyShowView(hyView,on);};
+  cmp.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();try{cmp.setPointerCapture(e.pointerId);}catch{}hold(true);});
+  ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(t=>cmp.addEventListener(t,()=>cmp.classList.contains('holding')&&hold(false)));
+  cmp.addEventListener('contextmenu',e=>e.preventDefault());
+  cmp.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hold(true);}});
+  cmp.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')hold(false);});
+  cmp.addEventListener('blur',()=>cmp.classList.contains('holding')&&hold(false));
+  box.querySelector('#hyFullBtn').addEventListener('click',()=>hyOpenFull().catch(err=>alert(err.message)));
   hyShowView(hyView);
 }
 (function initHybrid(){
