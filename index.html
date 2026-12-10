@@ -481,6 +481,13 @@ button:disabled{cursor:not-allowed;background:#2a2f3d!important;color:#6b7383!im
 .hyTip{font-size:11.5px;color:#9aa3b2;margin-top:8px;line-height:1.6;background:rgba(255,255,255,.035);border-radius:10px;padding:8px 10px}
 .hyTip b{display:block;color:#c9d2e0;font-size:12px}
 .hyDownloadBtn{width:100%;padding:11px;font-size:13.5px;margin-top:2px}
+.outOpts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
+.outOpts button{display:grid;align-content:start;gap:2px;text-align:left;padding:8px 10px;border-radius:10px;background:#141925;border:1px solid var(--line);color:#9aa3b2;font-weight:600}
+.outOpts button b{font-size:12.5px;color:#e8eef8}
+.outOpts button span{font-size:10.5px;line-height:1.45}
+.outOpts button .dims{font-size:11.5px;font-weight:800;color:#8dd3ff;font-variant-numeric:tabular-nums}
+.outOpts button[aria-pressed="true"]{border-color:#8dd3ff;background:rgba(141,211,255,.1);box-shadow:inset 0 0 0 1px #8dd3ff}
+.outNote{font-size:11.5px;color:#9aa3b2;margin:2px 0 8px;line-height:1.55}
 .strictBox{margin-top:10px;padding:12px;border:1px solid rgba(124,240,189,.35);border-radius:12px;background:rgba(124,240,189,.04)}
 .strictStep{display:grid;grid-template-columns:20px 1fr;gap:6px;font-size:12px;color:#c9d2e0;line-height:1.6;margin-bottom:10px}
 .strictStep>b{color:var(--green);font-size:14px}
@@ -1661,6 +1668,7 @@ html,body{height:100%;overflow:hidden}
   <img id="compositePreview" class="hidden" alt="固定商品排版合成預覽">
   <p id="compositeStatus" role="status" class="strictHint">請使用透明背景商品；若原圖有白底，合成後仍會保留白底。</p>
   <button type="button" class="secondary" id="refreshComposite">更新合成預覽（改過排版後按）</button>
+  <div id="strictOutSize" style="margin-top:8px"></div>
   <button id="downloadComposite" disabled style="margin-top:8px">⑤ 下載成品 PNG</button>
 </div>
 <div id="hybridFlow" class="hybridBox hybridOnly">
@@ -1683,6 +1691,7 @@ html,body{height:100%;overflow:hidden}
     <div id="hyResult" class="hyResult" aria-live="polite"></div></div></div>
   <div class="hyStep" data-step="5"><i class="hyNum" aria-hidden="true">5</i><div>
     <div class="hyTitle">下載成品</div>
+    <div id="hyOutSize"></div>
     <button type="button" id="hyDownload" class="hyDownloadBtn" disabled>下載成品 PNG</button></div></div>
 </div>
 <div class="aiOnly aiBaseRow">
@@ -3946,31 +3955,70 @@ function drawProductShadows(ctx,snapshot,images,s){
     });
   }
 }
-async function renderLayout(snapshot,{annotated=false,background=null,transparent=false,shadow=null}={}){
-  const c=document.createElement('canvas');c.width=snapshot.canvas.width;c.height=snapshot.canvas.height;
+// ---- 成品輸出尺寸（嚴格模式、混合模式共用） ----
+// The layout canvas (1200×1200 for 1:1) would shrink every product to its slot: a 1500 px product photo painted
+// into a 450 px slot loses most of its detail and its package text goes soft. Full quality scales the whole
+// canvas up until the sharpest product is painted at its own pixel size (never downscaled), capped at
+// OUT_MAX_SIDE on the longer edge. The AI background is enlarged with it; the products are not.
+const OUT_MAX_SIDE=4096,OUT_SIZE_KEY='freelyOutputSize_v1';
+var outSizePref=(()=>{try{return localStorage.getItem(OUT_SIZE_KEY)==='layout'?'layout':'full';}catch{return 'full';}})();
+function fullQualitySize(snapshot){
+  const W=snapshot.canvas.width,H=snapshot.canvas.height;
+  const need=Math.max(1,...snapshot.products.map(p=>Math.max(p.sourceSize.width/p.pixels.width,p.sourceSize.height/p.pixels.height)||1));
+  const k=Math.min(need,OUT_MAX_SIDE/Math.max(W,H));
+  return {k,w:Math.round(W*k),h:Math.round(H*k),capped:need>k*1.001};
+}
+// Below 5% larger, full quality isn't worth a second choice.
+function hasFullQuality(out){return out.k>=1.05;}
+function outputDims(out,W,H){return outSizePref==='full'&&hasFullQuality(out)?{w:out.w,h:out.h}:{w:W,h:H};}
+function renderOutSizeChoice(el,out,W,H){
+  if(!el)return;
+  if(!out){el.innerHTML='';return;}
+  if(!hasFullQuality(out)){el.innerHTML='<p class="outNote">輸出 '+W+'×'+H+' PNG。商品原圖的解析度沒有更高，放大輸出也不會更清楚。</p>';return;}
+  const opt=(k,t,dims,sub)=>'<button type="button" data-size="'+k+'" aria-pressed="'+(outSizePref===k)+'"><b>'+t+'</b><span class="dims">'+dims+'</span><span>'+sub+'</span></button>';
+  el.innerHTML='<div class="outOpts" role="group" aria-label="輸出尺寸">'
+    +opt('full','原圖畫質',out.w+'×'+out.h,out.capped?'已到 '+OUT_MAX_SIDE+' px 上限，商品仍盡量保留原圖細節':'商品保持原圖解析度，放大看包裝文字也清楚')
+    +opt('layout','排版尺寸',W+'×'+H,'檔案較小；商品縮到排版大小，放大會變模糊')+'</div>';
+  el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    outSizePref=b.dataset.size;try{localStorage.setItem(OUT_SIZE_KEY,outSizePref);}catch{}
+    document.querySelectorAll('.outOpts button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.size===outSizePref)));
+  }));
+}
+// `size` renders at another output size (see fullQualitySize); everything is still drawn in layout coordinates.
+async function renderLayout(snapshot,{annotated=false,background=null,transparent=false,shadow=null,size=null,asCanvas=false}={}){
+  const W=snapshot.canvas.width,H=snapshot.canvas.height;
+  const c=document.createElement('canvas');c.width=size?.w||W;c.height=size?.h||H;
   const ctx=c.getContext('2d');
   // High-quality resampling keeps small package text legible when large product photos are scaled down.
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.setTransform(c.width/W,0,0,c.height/H,0,0);
   if(background){
-    const fit=backgroundFit(background,c.width,c.height);
+    const fit=backgroundFit(background,W,H);
     if(fit.crop>BG_MAX_CROP)throw new Error('背景比例和 '+snapshot.canvas.aspectRatio+' 畫布差太多（要裁掉 '+Math.round(fit.crop*100)+'%）。請在生圖工具選 '+snapshot.canvas.aspectRatio+' 比例重新生成。工具不會拉伸背景，也不會改動商品來配合背景。');
     ctx.drawImage(background,fit.x,fit.y,fit.w,fit.h);
-  }else if(!transparent){ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);}
+  }else if(!transparent){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}
   const images=await Promise.all(snapshot.products.map(p=>decodeAsset(p.src)));
-  if(shadow)drawProductShadows(ctx,snapshot,images,shadow);
+  if(shadow){
+    if(c.width===W&&c.height===H)drawProductShadows(ctx,snapshot,images,shadow);
+    else{
+      // Shadows work in canvas pixels; they are soft, so draw them at layout size on their own layer and enlarge.
+      const sc=document.createElement('canvas');sc.width=W;sc.height=H;
+      drawProductShadows(sc.getContext('2d'),snapshot,images,shadow);ctx.drawImage(sc,0,0,W,H);
+    }
+  }
   snapshot.products.forEach((p,i)=>paintProduct(ctx,p,images[i]));
   if(annotated){
     snapshot.products.forEach(p=>{
       ctx.strokeStyle=p.role==='front'?'#20b77b':'#2792dc';ctx.lineWidth=2;
       ctx.beginPath();p.corners.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.stroke();
       const label=p.ref+' | layer '+p.layer+' | '+p.rotationCW+' deg';
-      const x=Math.max(0,Math.min(c.width-260,p.rotatedBounds.left)),y=Math.max(22,p.rotatedBounds.top-6);
+      const x=Math.max(0,Math.min(W-260,p.rotatedBounds.left)),y=Math.max(22,p.rotatedBounds.top-6);
       ctx.font='14px Arial';ctx.fillStyle='rgba(255,255,255,.94)';ctx.fillRect(x,y-18,ctx.measureText(label).width+12,22);
       ctx.fillStyle='#123';ctx.fillText(label,x+6,y-2);
     });
     ctx.fillStyle='#345';ctx.font='14px Arial';ctx.fillText(snapshot.layoutId+' | '+c.width+' x '+c.height+' | guide only',14,24);
   }
-  return c.toDataURL('image/png');
+  return asCanvas?c:c.toDataURL('image/png');
 }
 async function exportLayoutPNGDataUrl(){return renderLayout(getLayoutSnapshot(),{annotated:true});}
 function downloadBlob(blob,name){
@@ -4041,6 +4089,7 @@ async function previewReturnedBackground(){
   try{snapshot=await readyLayout();src=await renderLayout(snapshot,{background:returnedBackground,shadow:getShadowSettings()});}
   catch(err){img.classList.add('hidden');throw err;} // never leave a stale composite on screen
   img.src=src;img.classList.remove('hidden');img.dataset.layoutId=snapshot.layoutId;
+  renderOutSizeChoice(document.getElementById('strictOutSize'),fullQualitySize(snapshot),snapshot.canvas.width,snapshot.canvas.height);
   const note=backgroundFitNote(backgroundFit(returnedBackground,snapshot.canvas.width,snapshot.canvas.height));
   document.getElementById('compositeStatus').textContent='預覽：'+snapshot.layoutId+'。'+(note?note+'。':'')+'改過排版後請按「更新合成預覽」；下載一律使用當下的排版。';
 }
@@ -4094,13 +4143,19 @@ document.addEventListener('paste',e=>{
 });
 document.getElementById('keyLight')?.addEventListener('change',scheduleCompositePreview);
 document.getElementById('refreshComposite')?.addEventListener('click',()=>previewReturnedBackground().catch(e=>alert(e.message)));
-document.getElementById('downloadComposite')?.addEventListener('click',async()=>{
+document.getElementById('downloadComposite')?.addEventListener('click',async e=>{
+  const btn=e.currentTarget,label=btn.textContent;
   try{
     if(!returnedBackground)throw new Error('請先貼上或上傳背景');
-    const snapshot=await readyLayout(),src=await renderLayout(snapshot,{background:returnedBackground,shadow:getShadowSettings()});
-    downloadBlob(new Blob([dataURLBytes(src)],{type:'image/png'}),'composite-'+snapshot.layoutId+'.png');
+    // The size is taken from the layout as it is now, even if the preview (and its size labels) is older.
+    const snapshot=await readyLayout(),d=outputDims(fullQualitySize(snapshot),snapshot.canvas.width,snapshot.canvas.height);
+    btn.disabled=true;btn.textContent='正在輸出 '+d.w+'×'+d.h+'…';
+    await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0))); // let the label paint before encoding
+    const c=await renderLayout(snapshot,{background:returnedBackground,shadow:getShadowSettings(),size:d,asCanvas:true});
+    downloadBlob(await new Promise(r=>c.toBlob(r,'image/png')),'composite-'+snapshot.layoutId+'-'+d.w+'x'+d.h+'.png');
     await previewReturnedBackground();
   }catch(err){alert(err.message);}
+  finally{btn.disabled=!returnedBackground;btn.textContent=label;}
 });
 
 // ======== 混合模式：AI 畫場景與光影 → 本工具對齊、貼回原商品、逐一檢查 ========
@@ -4297,10 +4352,11 @@ async function hyAlign(snapshot,images,ai,cancelled=()=>false){
   return {layoutId:snapshot.layoutId,W,H,fit,G,cam,products,ghost:{mask:ghost,w:fine.w,h:fine.h},margin:margin<.0015?0:margin};
 }
 // The AI picture with the camera correction undone; a soft blurred copy fills any uncovered edge first.
-function hyDrawCorrected(ctx,a,ai){
+// Drawn in layout coordinates; `k` is the output scale (canvas filters work in output pixels, not transformed ones).
+function hyDrawCorrected(ctx,a,ai,k=1){
   const {W,H,fit,G}=a;
   if(a.margin>0){
-    ctx.save();ctx.filter='blur('+Math.round(Math.max(W,H)*.02)+'px)';
+    ctx.save();ctx.filter='blur('+Math.round(Math.max(W,H)*.02*k)+'px)';
     const k=1.15;ctx.drawImage(ai,fit.x-fit.w*(k-1)/2,fit.y-fit.h*(k-1)/2,fit.w*k,fit.h*k);ctx.restore();
   }
   const I=hyInvert(G);
@@ -4375,10 +4431,13 @@ function hyVerdict(items){
   ][worst];
 }
 // Renders one view at full size: the corrected AI picture alone, with the originals painted back, or with check marks.
-async function hyRenderView(view,snapshot){
-  const a=hyAnalysis,c=hyCanvas(a.W,a.H),ctx=c.getContext('2d');
+// Download / full-size view dimensions for the analysed layout (see fullQualitySize).
+function hyOutDims(a){return outputDims(a.out,a.W,a.H);}
+async function hyRenderView(view,snapshot,dims=null){
+  const a=hyAnalysis,w=dims?.w||a.W,h=dims?.h||a.H,c=hyCanvas(w,h),ctx=c.getContext('2d');
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  hyDrawCorrected(ctx,a,hySource);
+  ctx.setTransform(w/a.W,0,0,h/a.H,0,0); // everything below is drawn in layout coordinates
+  hyDrawCorrected(ctx,a,hySource,w/a.W);
   if(view!=='ai'){
     const images=await Promise.all(snapshot.products.map(p=>decodeAsset(p.src)));
     snapshot.products.forEach((p,i)=>paintProduct(ctx,p,images[i]));
@@ -4449,7 +4508,7 @@ async function hyAnalyze(){
     const images=await Promise.all(snapshot.products.map(p=>decodeAsset(p.src)));
     const a=await hyAlign(snapshot,images,hySource,()=>run!==hyRunId);
     if(!a||run!==hyRunId)return;
-    a.items=hyIssues(a,snapshot);a.verdict=hyVerdict(a.items);
+    a.items=hyIssues(a,snapshot);a.verdict=hyVerdict(a.items);a.out=fullQualitySize(snapshot);
     hyAnalysis=a;hyView=a.verdict.cls==='ok'?'result':'check';
     await hyBuildViews(snapshot);
   }catch(err){if(run===hyRunId){hyAnalysis=null;hyError=err.message;}}
@@ -4490,8 +4549,11 @@ async function hyDownload(){
       await hyAnalyze();snapshot=await readyLayout();
       if(!hyAnalysis||hyAnalysis.layoutId!==snapshot.layoutId)return;
     }
-    const c=await hyRenderView('result',snapshot);
-    downloadBlob(await new Promise(r=>c.toBlob(r,'image/png')),'hybrid-'+snapshot.layoutId+'.png');
+    const d=hyOutDims(hyAnalysis);
+    btn.textContent='正在輸出 '+d.w+'×'+d.h+'…';
+    await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0))); // let the label paint before encoding
+    const c=await hyRenderView('result',snapshot,d);
+    downloadBlob(await new Promise(r=>c.toBlob(r,'image/png')),'hybrid-'+snapshot.layoutId+'-'+d.w+'x'+d.h+'.png');
     hyDownloaded=true;
   }catch(err){alert(err.message);}
   finally{hyRenderPanel();}
@@ -4516,16 +4578,23 @@ async function hyOpenFull(){
   if(!hyAnalysis||!hySource)return;
   const view=hyView,snapshot=await readyLayout();
   if(hyAnalysis.layoutId!==snapshot.layoutId){alert('排版改過了，正在重新檢查，完成後再開啟。');return;}
-  if(!hyFullUrls[view]){
-    const c=await hyRenderView(view,snapshot);
-    hyFullUrls[view]=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png')));
+  // The result and the AI picture open at the chosen download size, so what is checked here is what gets saved.
+  const d=view==='check'?{w:hyAnalysis.W,h:hyAnalysis.H}:hyOutDims(hyAnalysis),key=view+':'+d.w;
+  if(!hyFullUrls[key]){
+    const btn=document.getElementById('hyFullBtn'),label=btn?.textContent;
+    if(btn){btn.disabled=true;btn.textContent='正在準備 '+d.w+'×'+d.h+'…';}
+    try{
+      await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+      const c=await hyRenderView(view,snapshot,d);
+      hyFullUrls[key]=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png')));
+    }finally{if(btn?.isConnected){btn.disabled=false;btn.textContent=label;}}
   }
   document.getElementById('hyLightbox')?.remove();
   const box=document.createElement('div');box.id='hyLightbox';box.className='hyLightbox';
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','原尺寸檢視');
-  box.innerHTML='<div class="hyLbBar"><b'+(view==='ai'?' class="isAi"':'')+'>'+HY_VIEW_LABEL[view]+'</b><span>'+hyAnalysis.W+' × '+hyAnalysis.H+'</span>'
+  box.innerHTML='<div class="hyLbBar"><b'+(view==='ai'?' class="isAi"':'')+'>'+HY_VIEW_LABEL[view]+'</b><span>'+d.w+' × '+d.h+'</span>'
     +'<button type="button" class="secondary" data-act="fit">符合視窗</button><button type="button" class="secondary" data-act="close" aria-label="關閉">✕ 關閉</button></div>'
-    +'<div class="hyLbBody"><img alt="'+HY_VIEW_LABEL[view]+'" src="'+hyFullUrls[view]+'"></div>';
+    +'<div class="hyLbBody"><img alt="'+HY_VIEW_LABEL[view]+'" src="'+hyFullUrls[key]+'"></div>';
   document.body.appendChild(box);
   const close=()=>{box.remove();document.removeEventListener('keydown',onKey);};
   const onKey=e=>{if(e.key==='Escape')close();};
@@ -4535,7 +4604,8 @@ async function hyOpenFull(){
   fitBtn.addEventListener('click',()=>{const on=box.classList.toggle('fit');fitBtn.textContent=on?'100% 原尺寸':'符合視窗';});
   // Open centred on the products, where the text to check is.
   const body=box.querySelector('.hyLbBody'),b=snapshot.products.map(p=>p.rotatedBounds);
-  const cx=(Math.min(...b.map(q=>q.left))+Math.max(...b.map(q=>q.right)))/2,cy=(Math.min(...b.map(q=>q.top))+Math.max(...b.map(q=>q.bottom)))/2;
+  const sx=d.w/hyAnalysis.W,sy=d.h/hyAnalysis.H;
+  const cx=(Math.min(...b.map(q=>q.left))+Math.max(...b.map(q=>q.right)))/2*sx,cy=(Math.min(...b.map(q=>q.top))+Math.max(...b.map(q=>q.bottom)))/2*sy;
   requestAnimationFrame(()=>{body.scrollLeft=cx-body.clientWidth/2;body.scrollTop=cy-body.clientHeight/2;});
   box.querySelector('[data-act="close"]').focus();
 }
@@ -4552,6 +4622,8 @@ function hyRenderPanel(){
     st.classList.toggle('verdict-bad',n===4&&done[4]&&hyAnalysis.verdict.cls==='bad');
     if(num)num.textContent=!done[n]?String(n):n===4?{ok:'✓',warn:'!',bad:'✕'}[hyAnalysis.verdict.cls]:'✓';
   });
+  const ready=hyAnalysis&&!hyBusy&&!hyError?hyAnalysis:null;
+  renderOutSizeChoice(document.getElementById('hyOutSize'),ready?.out,ready?.W,ready?.H);
   dl.classList.remove('secondary');
   if(hyBusy){box.innerHTML='<div class="hyBusy"><span class="hySpin" aria-hidden="true"></span>正在對齊並檢查每個商品…</div>';dl.disabled=true;dl.textContent='下載成品 PNG';return;}
   if(hyError){box.innerHTML='<div class="hyVerdict bad"><b>✕ 無法使用這張圖</b><span>'+hyEsc(hyError)+'</span></div>';dl.disabled=true;return;}
