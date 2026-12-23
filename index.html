@@ -196,6 +196,24 @@ button:disabled{cursor:not-allowed;background:#2a2f3d!important;color:#6b7383!im
     linear-gradient(180deg,#f7f9fc 0%,#ffffff 56%,#eef2f7 100%);
   background-size:10% 10%,10% 10%,auto;
 }
+/* 嚴格模式：貼回的 AI 背景鋪在畫布上（位置、縮放和合成時一樣），格線改成淡白色疊在上面。
+   --stage-bg 是四周補了延伸邊的背景圖，--stage-bg-pos / --stage-bg-size 由 syncStageBg() 算好 */
+.stage.hasBg{background:var(--stage-bg) var(--stage-bg-pos)/var(--stage-bg-size) no-repeat}
+.stage.hasBg.showGrid{background:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px) 0 0/10% 10%,linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px) 0 0/10% 10%,var(--stage-bg) var(--stage-bg-pos)/var(--stage-bg-size) no-repeat}
+.stage.hasBg:before{display:none}
+.stage.bgMove{cursor:grab;touch-action:none}
+.stage.bgMove.bgDragging{cursor:grabbing}
+.stage.bgMove .product{pointer-events:none;opacity:.6}
+.stageBgBar{position:absolute;left:14px;bottom:14px;right:14px;z-index:45;display:flex;align-items:center;gap:6px;flex-wrap:wrap;pointer-events:none}
+.stageBgBar[hidden]{display:none}
+.stageBgBar>*{pointer-events:auto}
+.stageBgBar button,.stageBgZoom{width:auto;margin:0;background:rgba(17,20,28,.72);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;font-size:11px;font-weight:800;backdrop-filter:blur(6px)}
+.stageBgBar button[hidden],.stageBgZoom[hidden],.stageBgHint[hidden]{display:none}
+.stageBgBar button[aria-pressed="true"]{background:#7cf0bd;color:#0d1a14;border-color:#7cf0bd}
+.stageBgZoom{display:flex;align-items:center;gap:6px;padding:4px 10px}
+.stageBgZoom input{width:96px;margin:0;padding:0}
+.stageBgZoom output{min-width:34px;text-align:right}
+.stageBgHint{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:45;white-space:nowrap;background:rgba(17,20,28,.78);color:#fff;border-radius:999px;padding:6px 12px;font-size:11px;font-weight:700;pointer-events:none}
 .baseline{position:absolute;left:6%;right:6%;top:76%;border-top:2px dashed rgba(255,209,102,.8);z-index:2;pointer-events:none}
 .baseline:after{content:"對齊參考線（非生成約束）";position:absolute;right:0;top:5px;color:#9a6b00;background:rgba(255,255,255,.72);padding:3px 7px;border-radius:999px;font-size:11px}
 .product{
@@ -373,6 +391,24 @@ button:disabled{cursor:not-allowed;background:#2a2f3d!important;color:#6b7383!im
 .wheelIcon:after{content:"↕";position:absolute;left:50%;top:29px;transform:translateX(-50%);font-size:16px;color:white}
 @keyframes wheelMove{0%,100%{top:6px;opacity:.9}50%{top:14px;opacity:.5}}@keyframes floatFade{0%,100%{opacity:.55;transform:translateY(0)}50%{opacity:.95;transform:translateY(-4px)}}
 .copyBtn{margin-top:10px}
+/* 傳送到 Shopee Creative Generator 的接力面板 */
+.sendSlabBtn{margin-top:8px;background:linear-gradient(135deg,#ffb35c,#ff7a45);color:#2a1400;font-weight:900}
+.slabDock{margin-top:10px;padding:12px;border:1px solid rgba(255,179,92,.45);border-radius:12px;background:rgba(255,179,92,.06)}
+.slabDockHead{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:900;color:#ffd0a1;margin-bottom:8px}
+.slabDockHead button{width:auto;background:transparent;border:0;color:#9aa3b2;font-size:15px;line-height:1;padding:2px 6px;cursor:pointer}
+.slabSteps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.slabSteps li{display:flex;gap:8px;font-size:12px;color:#cbd5e1;line-height:1.5}
+.slabSteps li[hidden]{display:none}
+.slabTag{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:rgba(255,179,92,.2);color:#ffb35c;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:11px}
+.slabSteps p{margin:2px 0 6px;color:#8d98aa}
+.slabSteps button{width:auto;display:inline-block;margin:0 6px 0 0;padding:6px 10px;font-size:11px}
+.slabState{color:#7cf0bd}
+.slabState.bad{color:#ff8a8a}
+.slabSteps button.urgent{background:linear-gradient(135deg,#ffb35c,#ff7a45);color:#2a1400;border:0;font-weight:900}
+.slabSteps li.must .slabTag{background:#ffb35c;color:#2a1400}
+.slabDock>.slabOpenAgain{width:100%;margin-top:10px;padding:8px;font-size:12px}
+.slabModelRow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px;color:#9aa3b2}
+.slabModelRow select{flex:1;min-width:0;padding:6px 8px;font-size:11px}
 /* Prompt modes: hybrid (recommended), strict (programmatic composite), AI composite */
 .modeBtn{background:#11141c;border:1px solid var(--line);color:#9aa3b2;padding:9px 8px;text-align:center;line-height:1.3}
 .modeBtn b{display:block;font-size:13px;color:#dce7ff}
@@ -530,6 +566,32 @@ button:disabled{cursor:not-allowed;background:#2a2f3d!important;color:#6b7383!im
 .shadowRow{display:grid;grid-template-columns:58px 1fr 28px;gap:8px;align-items:center;margin-top:6px}
 .shadowRow input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--green)}
 .shadowRow output{font-size:11px;color:#9aa3b2;text-align:right}
+.shadowColorAuto{display:flex;align-items:center;gap:6px;font-size:11px;color:#9aa3b2;margin:0}
+.shadowColorAuto b{font-weight:700;color:#c9d2e0;font-variant-numeric:tabular-nums}
+.shadowRow input[type=color]:disabled{cursor:default;opacity:1}
+.shadowColorAuto input{width:14px;height:14px;margin:0;accent-color:var(--green)}
+.shadowRow input[type=color]{width:28px;height:22px;padding:0;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer}
+/* 中間畫布的即時影子層：鋪滿畫布、在商品下面，只有嚴格模式會顯示 */
+#stageShadow{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}
+.stage.showShadow #stageShadow{display:block}
+/* 自動顏色＝壓暗蓋到的背景，所以畫布上這層也用 multiply 和底下的背景相乘 */
+#stageShadow.multiply{mix-blend-mode:multiply}
+/* 影子把手：從選到的商品腳下拉出去，決定影子往哪倒、拉多長 */
+/* 把手是操作工具，必須在所有商品之上（商品是 z-index 10 起跳），否則會被商品壓住點不到 */
+#shadowHandle{position:absolute;z-index:40;width:0;height:0;display:none}
+.stage.showShadow #shadowHandle.on{display:block}
+#shadowHandle .line{position:absolute;left:0;top:0;height:2px;transform-origin:0 50%;background:linear-gradient(90deg,rgba(255,209,102,.25),rgba(255,209,102,.95));border-radius:2px;pointer-events:none}
+#shadowHandle .grip{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#ffd166;border:2px solid #7a5a00;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:grab;touch-action:none}
+#shadowHandle .grip:active{cursor:grabbing}
+#shadowHandle .grip:after{content:"☀";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#5a4200}
+#shadowHandle .lock{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;padding:0;font-size:12px;line-height:1;
+  background:rgba(17,20,28,.86);color:#ffd166;border:1px solid rgba(255,209,102,.6);box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer}
+#shadowHandle .lock.free{background:#ffd166;color:#5a4200;border-color:#7a5a00}
+.shadowOwnRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#9aa3b2}
+.shadowOwnRow label{display:flex;align-items:center;gap:6px;margin:0}
+.shadowOwnRow input[type=checkbox]{width:14px;height:14px;margin:0;accent-color:var(--green)}
+.shadowOwnRow button{width:auto;margin:0;padding:4px 10px;font-size:11px;background:#252b39;border:1px solid var(--line);color:var(--text)}
+.shadowOwnRow button[hidden]{display:none}
 .strictHint{font-size:11px;color:#9aa3b2;margin:6px 0;line-height:1.6}
 #compositePreview{width:100%;max-height:280px;object-fit:contain;margin-top:4px;border-radius:10px;background:repeating-conic-gradient(#2a2f3d 0% 25%,#1d212c 0% 50%) 0 0/16px 16px}
 .optionGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -772,6 +834,10 @@ button:disabled{cursor:not-allowed;background:#2a2f3d!important;color:#6b7383!im
 .keyLightBtn svg{width:58px;height:40px;display:block}
 .keyLightBtn:hover{border-color:#3b4458}
 .keyLightBtn.on{border-color:var(--green);background:rgba(124,240,189,.1);color:var(--green);box-shadow:0 0 0 2px rgba(124,240,189,.15)}
+.keyLightBtn.approx{border-color:#ffd166;background:rgba(255,209,102,.08);color:#ffd166}
+.keyLightCustom{display:flex;gap:8px;align-items:flex-start;margin:6px 0 0;font-size:11px;color:#ffd166;line-height:1.5}
+.keyLightCustom[hidden]{display:none}
+.keyLightCustom button{width:auto;flex:0 0 auto;padding:4px 8px;font-size:11px;background:#11141c;border:1px solid var(--line);color:#c9d2e0}
 
 .toggleRow{
   display:grid;
@@ -1624,6 +1690,7 @@ html,body{height:100%;overflow:hidden}
   <button type="button" class="keyLightBtn" data-light="top" role="radio"><span>正上方</span></button>
   <button type="button" class="keyLightBtn" data-light="right" role="radio"><span>右上方</span></button>
 </div>
+<p id="keyLightCustom" class="keyLightCustom" hidden><span id="keyLightCustomText"></span><button type="button" id="keyLightReset">回到預設</button></p>
 <!-- The buttons write to this hidden select; prompts, shadows and saved layouts read it. -->
 <select id="keyLight" hidden><option value="top">正上方／正面（預設）</option><option value="left">左上方</option><option value="right">右上方</option></select>
 <p style="font-size:11px;color:#9aa3b2;margin:4px 0 0">請選和商品原圖光線一致的方向。會同時控制背景光線，以及嚴格模式的陰影方向。</p>
@@ -1640,7 +1707,18 @@ html,body{height:100%;overflow:hidden}
   <div class="canvasSizeTag" id="canvasSizeTag">1:1 Canvas</div>
   <button type="button" class="poseToggleBtn" id="poseToggleBtn" title="切換商品旋轉角度，不影響位置與大小">重設旋轉 0°</button>
   <div class="floatTip"><span class="wheelIcon"></span><span>滑鼠滾輪<br>放大 / 縮小</span></div>
+  <div class="stageBgHint" id="stageBgHint" hidden>拖曳背景上下左右移動・滾輪縮放・商品暫時鎖住</div>
+  <div class="stageBgBar" id="stageBgBar" hidden>
+    <button type="button" id="stageBgMove" aria-pressed="false" title="商品擺不到地板時，把背景的地板拖上來（只影響合成，不會改變咒語）">✥ 移動背景</button>
+    <span class="stageBgZoom" id="stageBgZoomWrap" hidden>縮放 <input type="range" id="stageBgZoom" min="100" max="300" step="1" value="100" aria-label="背景縮放"><output id="stageBgZoomOut">100%</output></span>
+    <button type="button" id="stageBgReset" hidden>重設</button>
+    <button type="button" id="stageBgToggle" title="嚴格模式貼回的背景，只用來對位，不會改變咒語">隱藏 AI 背景</button>
+  </div>
   <div class="stage showGrid" id="stage">
+  <canvas id="stageShadow" aria-hidden="true"></canvas>
+  <div id="shadowHandle"><div class="line"></div>
+    <button type="button" class="grip" title="拖曳決定影子往哪邊倒、拉多長" aria-label="拖曳調整影子方向與長度"></button>
+    <button type="button" class="lock" aria-pressed="false" title="鎖住：所有商品的影子一起調">🔒</button></div>
   <div class="canvasGuide"></div><div class="centerFocus"></div><div class="baseline"></div><div class="safeZone" id="safeZone"></div>
 </div>
 
@@ -1683,25 +1761,53 @@ html,body{height:100%;overflow:hidden}
 </div>
 <p id="layoutStatus" role="status" style="font-size:12px;color:#8dd3ff;line-height:1.6"></p><textarea id="out" class="output" readonly></textarea>
 <div class="promptActions"><button id="copy" class="copyBtn">複製 Prompt</button>
+<button type="button" id="sendToSlab" class="copyBtn sendSlabBtn">🚀 一鍵送到 Creative Generator</button>
+<div class="slabModelRow"><label for="slabModel">模型</label><select id="slabModel" title="送過去時師 S.LAB 要用哪個模型"></select></div>
+<div id="slabDock" class="slabDock hidden" aria-live="polite">
+  <div class="slabDockHead"><span>傳送到 Creative Generator</span><button type="button" id="slabDockClose" aria-label="關閉傳送清單">✕</button></div>
+  <ol class="slabSteps">
+    <li id="slabStepPrompt"><span class="slabTag">①</span><div>咒語 <b class="slabState">已放進剪貼簿</b>
+      <p>咒語跟比例會跟著網址帶到 S.LAB，直接出現在輸入框裡。</p>
+      <button type="button" class="secondary" id="slabReCopyPrompt">重新複製咒語</button></div></li>
+    <li id="slabStepImage" class="must"><span class="slabTag">②</span><div>排版底圖（這個模式一定要附） <b class="slabState"></b>
+      <p id="slabStepImageHint">底圖是瀏覽器裡現做的，沒有網址可以帶，所以走剪貼簿：到 S.LAB 點一下輸入框，按 Ctrl+V 就會變成參考圖。</p>
+      <button type="button" class="secondary" id="slabCopyBase">📋 複製排版底圖</button>
+      <button type="button" class="secondary" id="slabDownloadBase">⬇ 下載</button></div></li>
+    <li id="slabStepNoImage"><span class="slabTag">②</span><div>這個模式<b>不要附任何圖</b>
+      <p>AI 只畫背景，商品由本工具貼回去。</p></div></li>
+    <li><span class="slabTag">③</span><div>比例 <b id="slabRatioNote"></b>，按 Generate，生成後把圖貼回本工具。</div></li>
+  </ol>
+  <button type="button" class="secondary slabOpenAgain" id="slabDockOpen">沒自動開啟？再開一次 ↗</button>
+</div>
 <div id="strictComposite" class="strictBox strictOnly">
   <div class="strictStep"><b>②</b><div>到 SLAB（或 Gemini）選 <span class="strictRatio">1:1</span> 比例，貼上咒語生成。<b>不要附加任何圖片</b>（商品圖、構圖圖都不用，附了反而容易畫出空白看板），AI 只畫背景；商品會在下一步貼回背景時由本工具放上去。
     <button type="button" class="secondary" id="openSlabStrict" style="margin-top:6px">開啟 SLAB</button></div></div>
-  <div class="strictStep"><b>③</b><div>把生成的背景貼回來
+  <div class="strictStep"><b>③</b><div>把生成的背景貼回來，再對著背景擺商品
+    <p class="strictHint" style="margin:4px 0 0">還沒上傳商品也可以先貼背景（成品下載要等商品進來才會開）。貼回後背景會鋪在中間畫布上，把商品拖到背景的地板或展台上、調整大小。商品擺不到地板時，按畫布左下角「移動背景」，把背景往上拖或放大；右邊的預覽會即時更新。</p>
     <div id="bgDropZone" class="bgDropZone" tabindex="0" aria-label="貼上或拖曳背景圖">
       <strong>Ctrl+V 直接貼上</strong><span>或把圖片拖曳到這裡</span>
       <button type="button" class="secondary" id="pickBackgroundBtn">選擇檔案</button>
     </div>
     <input id="returnedBackgroundInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></div>
   <div class="strictStep"><b>④</b><div>調整陰影（只畫在背景層，不碰商品像素）
-    <div class="shadowRow"><span>接觸陰影</span><input type="range" id="shadowContact" min="0" max="100" value="55"><output for="shadowContact">55</output></div>
-    <div class="shadowRow"><span>投射陰影</span><input type="range" id="shadowCast" min="0" max="100" value="35"><output for="shadowCast">35</output></div>
-    <div class="shadowRow"><span>柔和度</span><input type="range" id="shadowSoft" min="0" max="100" value="50"><output for="shadowSoft">50</output></div>
-    <p class="strictHint">陰影方向跟左側「主光源方向」連動。</p></div></div>
+    <div class="shadowRow"><span>影子濃度</span><input type="range" id="shadowCast" min="0" max="100" value="58"><output for="shadowCast">58</output></div>
+    <div class="shadowRow"><span>影子長度</span><input type="range" id="shadowLength" min="5" max="120" value="40"><output for="shadowLength">40</output></div>
+    <div class="shadowRow"><span>柔和度</span><input type="range" id="shadowSoft" min="0" max="100" value="32"><output for="shadowSoft">32</output></div>
+    <div class="shadowRow"><span>接觸陰影</span><input type="range" id="shadowContact" min="0" max="100" value="67"><output for="shadowContact">67</output></div>
+    <div class="shadowRow"><span>影子顏色</span>
+      <label class="shadowColorAuto"><input type="checkbox" id="shadowColorAuto" checked>自動壓暗背景<b id="shadowColorNote"></b></label>
+      <input type="color" id="shadowColor" value="#603722" aria-label="陰影顏色；勾選自動時顯示吸到的影子顏色"></div>
+    <div class="shadowOwnRow">
+      <label><input type="checkbox" id="shadowOwn">🔓 此商品影子單獨調</label>
+      <span id="shadowOwnState">選到的商品：跟著全部</span>
+      <button type="button" id="shadowOwnApplyAll" hidden>套用到全部</button>
+    </div>
+    <p class="strictHint">影子形狀來自商品自己的去背輪廓，順著落地線倒下。在中間畫布點一下商品，腳下會出現<b>黃色把手</b>，直接拖它就能決定影子往哪倒、拉多長；把手外側的 🔒 預設是鎖住的，拖曳會一起改全部商品，點一下變 🔓 就只調這一個。顏色不是灰色：自動模式會吸影子落點的背景色再加深，右邊色塊顯示的就是那個顏色，成品則是逐像素壓暗，連地板的花紋和漸層都保留。</p></div></div>
   <img id="compositePreview" class="hidden" alt="固定商品排版合成預覽">
   <p id="compositeStatus" role="status" class="strictHint">請使用透明背景商品；若原圖有白底，合成後仍會保留白底。</p>
-  <button type="button" class="secondary" id="refreshComposite">更新合成預覽（改過排版後按）</button>
   <div id="strictOutSize" style="margin-top:8px"></div>
   <button id="downloadComposite" disabled style="margin-top:8px">⑤ 下載成品 PNG</button>
+  <label class="shadowColorAuto" style="margin-top:6px"><input type="checkbox" id="downloadStateWithPng" checked>同時下載編輯原始檔（下次可改這張）</label>
 </div>
 <div id="hybridFlow" class="hybridBox hybridOnly">
   <div class="hyStep" data-step="2"><i class="hyNum" aria-hidden="true">2</i><div>
@@ -3069,6 +3175,7 @@ function refreshRefs(){
 
 function refreshList(){
   refreshRefs();
+  if(typeof syncCompositeDownload==='function')syncCompositeDownload(); // 商品增減會改變成品能不能下載
   const ps=[...document.querySelectorAll('.product[data-id]')];productList.innerHTML='';
   if(!ps.length){productList.innerHTML='<p style="margin:6px;color:#9aa3b2">尚未上傳商品</p>';updateSmartHint();return}
   ps.forEach((p,i)=>{
@@ -3153,7 +3260,7 @@ function refreshList(){
     if(el)el.remove();productOriginalFiles.delete(btn.dataset.id);refreshList();leftChanged();
   });
 }
-function selectProduct(el){document.querySelectorAll('.product[data-id]').forEach(p=>p.classList.remove('active'));active=el;if(el)el.classList.add('active')}
+function selectProduct(el){document.querySelectorAll('.product[data-id]').forEach(p=>p.classList.remove('active'));active=el;if(el)el.classList.add('active');if(typeof syncShadowOwnUI==='function')syncShadowOwnUI();}
 function onPointerDown(e){
   const box=e.currentTarget;selectProduct(box);
   const s=stage.getBoundingClientRect(),corner=e.target.dataset.corner||null;
@@ -3164,7 +3271,7 @@ function onPointerDown(e){
     const cx=r.left+r.width/2, cy=r.top+r.height/2;
     const startAngle=Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI;
     drag={box,isRotate:true,cx,cy,startAngle,startRotation:parseFloat(box.dataset.rotation)||0};
-    box.setPointerCapture(e.pointerId);
+    try{box.setPointerCapture(e.pointerId);}catch(_){} // a pointer released mid-gesture has nothing to capture
     return;
   }
   // Read the box's true (un-rotated) position/size from its own %-style rather than
@@ -3174,7 +3281,7 @@ function onPointerDown(e){
   const widthPct=parseFloat(box.style.width)||20, heightPct=parseFloat(box.style.height)||30;
   const l=leftPct/100*s.width, t=topPct/100*s.height, w=widthPct/100*s.width, h=heightPct/100*s.height;
   drag={box,corner,sx:e.clientX,sy:e.clientY,l,t,w,h,sw:s.width,sh:s.height};
-  box.setPointerCapture(e.pointerId);
+  try{box.setPointerCapture(e.pointerId);}catch(_){}
 }
 window.addEventListener('pointermove',e=>{
   if(!drag)return;
@@ -3278,6 +3385,7 @@ function getLayoutSnapshot(){
     return {ref:p.dataset.ref,name:p.dataset.name,asset:p.dataset.ref+'-product.png',
       layer,role:productLayerRank(p)===2?'front':productLayerRank(p)===0?'back':'middle',
       assetFingerprint:assetFingerprint(img),sourceSize:{width:img?.naturalWidth||0,height:img?.naturalHeight||0},
+      shadowOwn:productShadowOverride(p),
       ...getProductGeometry(p,canvas),src:img?.src||''};
   });
   const serial=JSON.stringify({canvas,products:products.map(({src,...p})=>p)});
@@ -3293,7 +3401,42 @@ function getLayoutSpec(snapshot){
     products:snapshot.products.map(({src,...p})=>p)};
 }
 const KEY_LIGHT_TEXT={top:'from above and slightly in front',left:'from the upper left',right:'from the upper right'};
+const KEY_LIGHT_ANGLE={top:0,left:-45,right:45};
 function keyLightValue(){const v=document.getElementById('keyLight')?.value;return KEY_LIGHT_TEXT[v]?v:'top';}
+// 影子把手可以把光源拖到任何角度，不只是三個預設。咒語裡的背景光必須跟著走，
+// 否則 AI 畫的光會和程式畫的影子對不起來（光從左邊來、影子卻往左邊倒）。
+// 影子方向向量是 (-sin a, cos a)，所以光是從 (sin a, -cos a) 來的（螢幕座標 y 往下）。
+const KEY_LIGHT_SECTORS=[
+  [22.5,'from above and slightly in front'],
+  [67.5,'from the upper right'],
+  [112.5,'from the right, at about product height'],
+  [157.5,'from the lower right, close to the camera'],
+  [181,'from low in front, close to the camera']
+];
+const KEY_LIGHT_SECTORS_ZH=['正上方','右上方','正右方（約商品高度）','右下方（靠近鏡頭）','正前方低位'];
+function lightSector(deg){
+  const a=((deg%360)+540)%360-180,abs=Math.abs(a);
+  let i=KEY_LIGHT_SECTORS.findIndex(x=>abs<=x[0]);
+  if(i<0)i=KEY_LIGHT_SECTORS.length-1;
+  return {i,left:a<0};
+}
+function lightTextFromAngle(deg){
+  const {i,left}=lightSector(deg);
+  return KEY_LIGHT_SECTORS[i][1].replace('right',left?'left':'right');
+}
+function lightLabelZh(deg){
+  const {i,left}=lightSector(deg);
+  return KEY_LIGHT_SECTORS_ZH[i].replace('右',left?'左':'右');
+}
+// globalShadowAngle 是 var，會提升，所以啟動時讀到 undefined 而不會爆掉
+function customLightAngle(){
+  const a=(typeof globalShadowAngle==='number')?globalShadowAngle:null;
+  return Number.isFinite(a)?a:null;
+}
+function keyLightText(){
+  const a=customLightAngle();
+  return a==null?KEY_LIGHT_TEXT[keyLightValue()]:lightTextFromAngle(a);
+}
 // ---- 主光源方向：圖示按鈕。寫入隱藏的 #keyLight，其餘程式（咒語、陰影、暫存檔）照舊讀它。 ----
 // Icon: a product on a floor, the sun in the chosen corner, the far side of the product shaded and its
 // shadow falling away from the light.
@@ -3314,9 +3457,43 @@ function keyLightIcon(dir){
   </svg>`;
 }
 function syncKeyLightButtons(){
-  const v=keyLightValue();
-  document.querySelectorAll('.keyLightBtn').forEach(b=>{const on=b.dataset.light===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));});
+  const v=keyLightValue(),custom=customLightAngle();
+  // 把手拖到離預設 12° 以外時，預設按鈕改成「大致是這邊」的樣子，並把實際角度寫出來
+  const off=custom!=null&&Math.abs(custom-(KEY_LIGHT_ANGLE[v]??0))>=12;
+  document.querySelectorAll('.keyLightBtn').forEach(b=>{
+    const on=b.dataset.light===v;
+    b.classList.toggle('on',on&&!off);
+    b.classList.toggle('approx',on&&off);
+    b.setAttribute('aria-checked',String(on));
+  });
+  const note=document.getElementById('keyLightCustom'),txt=document.getElementById('keyLightCustomText'),reset=document.getElementById('keyLightReset');
+  const miss=shadowOwnMismatch(off?custom:null);
+  if(note)note.hidden=!off&&!miss;
+  if(reset)reset.hidden=!off;
+  if(txt){
+    const parts=[];
+    if(off)parts.push('影子把手拖到 '+Math.round(custom)+'°，主光源在'+lightLabelZh(custom)+'；咒語的背景光已經跟著改。');
+    if(miss)parts.push('有 '+miss+' 個商品的影子是單獨調的；背景只能有一個光源，咒語會以上面這個方向為準。');
+    txt.textContent=parts.join(' ');
+  }
 }
+// 單獨調過的商品，影子方向可能跟背景光對不上，先把數量數出來提醒
+function shadowOwnMismatch(base){
+  if(typeof getProductElements!=='function'||typeof productShadowOverride!=='function')return 0;
+  const ref=base!=null?base:(KEY_LIGHT_ANGLE[keyLightValue()]??0);
+  try{
+    return getProductElements().filter(el=>{
+      const own=productShadowOverride(el);
+      return own&&Number.isFinite(own.lightAngle)&&Math.abs(own.lightAngle-ref)>=12;
+    }).length;
+  }catch(_){return 0;}
+}
+document.getElementById('keyLightReset')?.addEventListener('click',()=>{
+  globalShadowAngle=null;
+  const sel=document.getElementById('keyLight');
+  if(sel)sel.dispatchEvent(new Event('change')); // 清掉自訂角度、重畫影子、更新按鈕
+  genAll();
+});
 document.querySelectorAll('.keyLightBtn').forEach(b=>{
   b.insertAdjacentHTML('afterbegin',keyLightIcon(b.dataset.light));
   b.addEventListener('click',()=>{
@@ -3362,7 +3539,7 @@ function buildCompositePrompt(snapshot=getLayoutSnapshot()){
     'Edit the attached photo: replace ONLY the plain white background. Everything that is not white background — '+(many?'the '+n+' products':'the product')+' — must stay exactly as it is.',
     'FRAMING — KEEP IT IDENTICAL: same camera position, same viewing angle, same zoom and the same '+ratio+' aspect ratio as the attached photo. '+(many?'The products are':'The product is')+' deliberately small and centred: '+(many?'together they span':'it spans')+' about '+z.left+'%–'+z.right+'% of the image width and '+z.top+'%–'+z.bottom+'% of the image height (about '+(z.bottom-z.top)+'% of the height), and must cover exactly the same area in the result. No zoom in, no zoom out, no crop, no pan, no tilt, no new perspective.',
     (many?'PRODUCTS, left to right: ':'PRODUCT: ')+aiProductList(snapshot)+'. Keep '+(many?'each one':'it')+' exactly as in the photo: same position, same size, same angle, same shape, same colours, same printed text and logos'+(many?', same overlap':'')+'. Do not redraw, rotate, enlarge, shrink, straighten, retouch or relight '+it+', and do not add lights, LEDs, glows, highlights, reflections or any new detail onto '+it+'. Exactly '+n+' product'+(many?'s':'')+', no more and no fewer.',
-    'NEW BACKGROUND: '+getSceneText()+' Decoration: '+getPurposeText()+' The floor or tabletop reaches '+(many?'each product exactly where it already stands; products standing at different heights in the picture is depth — the floor comes to them, they never move to the floor.':'the product exactly where it already stands — the floor comes to it, it never moves to the floor.')+podiumAiText(many,them,it)+(look?' '+look:'')+' Light the background from '+KEY_LIGHT_TEXT[keyLightValue()].replace(/^from /,'')+' so it matches the light already on '+them+'; shadows and reflections belong to the background and never cover printed text or logos.',
+    'NEW BACKGROUND: '+getSceneText()+' Decoration: '+getPurposeText()+' The floor or tabletop reaches '+(many?'each product exactly where it already stands; products standing at different heights in the picture is depth — the floor comes to them, they never move to the floor.':'the product exactly where it already stands — the floor comes to it, it never moves to the floor.')+podiumAiText(many,them,it)+(look?' '+look:'')+' Light the background from '+keyLightText().replace(/^from /,'')+' so it matches the light already on '+them+'; shadows and reflections belong to the background and never cover printed text or logos.',
     'Decorations only in empty areas, never in front of, overlapping or touching a product. No text, watermarks, frames, boxes, labels or guide lines.',
     getStyleRefText(),
     extra?'EXTRA RULES (these can only restrict, never permit product changes): '+extra:'',
@@ -3404,7 +3581,7 @@ function genBackgroundPrompt(snapshot=getLayoutSnapshot()){
     ['SCENE: '+getSceneText(),
      'Decoration: '+getPurposeText(),
      'Camera: '+lens.value+', '+view+'.',
-     'Lighting: soft key light '+KEY_LIGHT_TEXT[keyLightValue()]+', with smooth, natural falloff across the whole scene.'+(on('dof')?' The far background is gently out of focus.':''),
+     'Lighting: soft key light '+keyLightText()+', with smooth, natural falloff across the whole scene.'+(on('dof')?' The far background is gently out of focus.':''),
      getStyleRefText()].filter(Boolean).join('\n'),
     hasPodium
       ? 'PODIUM: '+PODIUM_TEXT[pod].replace(/^a /,'A ')+' stands in the middle. Its flat top surface is at about '+z.bottom+'% of the image height and spans about '+Math.max(0,z.left-6)+'%–'+Math.min(100,z.right+6)+'% of the width (measured from the top-left); the products will be placed standing on it later, so keep that top surface plain, empty and evenly lit. Above the podium, the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height stays open backdrop. Place decorations only near the edges and corners of the frame, never on the podium.'
@@ -3442,9 +3619,15 @@ function setPlatform(p){
 function gen(){
   out.value=promptMode==='strict'?genBackgroundPrompt():buildCompositePrompt();updateLayoutStatus();
   if(promptMode==='hybrid'&&typeof hyScheduleRecheck==='function')hyScheduleRecheck();
+  if(promptMode==='strict'&&stageBgUrl)scheduleCompositePreview(); // layout edits update the composite live
+  if(promptMode==='strict'&&typeof scheduleStageShadow==='function')scheduleStageShadow();
+  if(typeof syncShadowHandle==='function')syncShadowHandle(); // the grip hangs off the product's foot
 }
 function copyLabel(){return promptMode==='strict'?'① 複製背景咒語':promptMode==='hybrid'?'① 複製咒語':'複製 Prompt';}
-function syncStrictRatioLabel(){document.querySelectorAll('.strictRatio').forEach(el=>el.textContent=selectedCanvasRatio.replace('/',':'));}
+function syncStrictRatioLabel(){
+  document.querySelectorAll('.strictRatio').forEach(el=>el.textContent=selectedCanvasRatio.replace('/',':'));
+  syncStageBg(); // the editor background's placement depends on the canvas ratio
+}
 function setPromptMode(mode,{persist=true}={}){
   promptMode=PROMPT_MODES.includes(mode)?mode:'hybrid';
   if(persist){try{localStorage.setItem(PROMPT_MODE_KEY,promptMode);}catch(e){}}
@@ -3453,6 +3636,9 @@ function setPromptMode(mode,{persist=true}={}){
   document.querySelectorAll('.modeBtn').forEach(b=>{const on=b.dataset.mode===promptMode;b.classList.toggle('active',on);b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;});
   const c=document.getElementById('copy');if(c)c.textContent=copyLabel();
   syncStrictRatioLabel();
+  syncStageBg();
+  if(typeof scheduleStageShadow==='function')scheduleStageShadow(); // strict only: hides it in the other modes
+  if(typeof syncSlabDock==='function')syncSlabDock(); // 傳送清單跟著換模式
   genAll();
 }
 document.querySelectorAll('.modeBtn').forEach(b=>{
@@ -3890,9 +4076,13 @@ function imagePNG(img){
   const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
   c.getContext('2d').drawImage(img,0,0);return c.toDataURL('image/png');
 }
-async function readyLayout(){
+async function readyLayout(opts){
   const ps=getProductElements();
-  if(!ps.length)throw new Error('請先上傳商品並完成排版。');
+  // 先貼背景、之後再上傳商品也可以：沒商品時回傳一張空排版
+  if(!ps.length){
+    if(opts&&opts.allowEmpty)return getLayoutSnapshot();
+    throw new Error('請先上傳商品並完成排版。');
+  }
   await Promise.all(ps.map(p=>p.querySelector('img').decode()));
   if(ps.some(p=>!p.isConnected))throw new Error('商品正在更新，請稍後重新下載。');
   return getLayoutSnapshot();
@@ -3911,81 +4101,414 @@ function backgroundFit(bg,cw,ch){
   return {crop:1-Math.min(ratio,expected)/Math.max(ratio,expected),axis:ratio>expected?'x':'y',scale:k,
     x:(cw-bw*k)/2,y:(ch-bh*k)/2,w:bw*k,h:bh*k};
 }
+// Where the returned background lands on the canvas: cover-fit, then the user's 移動背景 zoom and offset
+// (adj.x / adj.y are shares of the canvas width / height). The editor canvas and the composite both use this.
+const BG_ZOOM_MAX=3,BG_SHIFT_MAX=.5;
+function backgroundPlacement(bg,W,H,adj){
+  const fit=backgroundFit(bg,W,H),z=clamp(+adj?.zoom||1,1,BG_ZOOM_MAX),w=fit.w*z,h=fit.h*z;
+  return {x:(W-w)/2+clamp(+adj?.x||0,-BG_SHIFT_MAX,BG_SHIFT_MAX)*W,y:(H-h)/2+clamp(+adj?.y||0,-BG_SHIFT_MAX,BG_SHIFT_MAX)*H,
+    w,h,bw:bg.naturalWidth||bg.width,bh:bg.naturalHeight||bg.height};
+}
+// Share of the canvas the moved background no longer covers, per side.
+function backgroundExposed(pl,W,H){
+  return {top:Math.max(0,pl.y)/H,bottom:Math.max(0,H-pl.y-pl.h)/H,left:Math.max(0,pl.x)/W,right:Math.max(0,W-pl.x-pl.w)/W};
+}
+// Draws the background at its placement; whatever it no longer covers is filled by stretching its outermost
+// row / column outward (floors and back walls continue naturally, and nothing is left blank or transparent).
+function drawBackgroundPlaced(ctx,bg,pl,W,H){
+  const {x,y,w,h,bw,bh}=pl,o=1; // o: overlap so no hairline seam shows between the picture and its extension
+  if(y>0)ctx.drawImage(bg,0,0,bw,1,x,0,w,y+o);
+  if(y+h<H)ctx.drawImage(bg,0,bh-1,bw,1,x,y+h-o,w,H-y-h+o);
+  if(x>0)ctx.drawImage(bg,0,0,1,bh,0,y,x+o,h);
+  if(x+w<W)ctx.drawImage(bg,bw-1,0,1,bh,x+w-o,y,W-x-w+o,h);
+  if(x>0&&y>0)ctx.drawImage(bg,0,0,1,1,0,0,x+o,y+o);
+  if(x+w<W&&y>0)ctx.drawImage(bg,bw-1,0,1,1,x+w-o,0,W-x-w+o,y+o);
+  if(x>0&&y+h<H)ctx.drawImage(bg,0,bh-1,1,1,0,y+h-o,x+o,H-y-h+o);
+  if(x+w<W&&y+h<H)ctx.drawImage(bg,bw-1,bh-1,1,1,x+w-o,y+h-o,W-x-w+o,H-y-h+o);
+  ctx.drawImage(bg,x,y,w,h);
+}
+function backgroundExposedNote(ex){
+  const sides=[['top','上方'],['bottom','下方'],['left','左側'],['right','右側']].filter(([k])=>ex[k]>.005).map(([,n])=>n);
+  return sides.length?'背景移動後'+sides.join('、')+'露出，已用背景邊緣延伸補滿；露出太多時把背景放大一點會更自然':'';
+}
 function backgroundFitNote(fit){
   const notes=[];
   if(fit.crop>.005)notes.push('背景比例和畫布不同，已置中裁掉'+(fit.axis==='x'?'左右':'上下')+'共 '+Math.round(fit.crop*100)+'%');
   if(fit.scale>1.5)notes.push('背景解析度偏低，已放大 '+fit.scale.toFixed(1)+' 倍');
   return notes.join('；');
 }
-// Shadow settings for strict-mode compositing (0..1). Light direction comes from the 主光源方向 select.
-const SHADOW_SLIDERS=[['contact','shadowContact'],['cast','shadowCast'],['soft','shadowSoft']];
+// ======== 影子引擎（改寫自 SP HBN Warmup Editor v1.6 的 shadow-engine） ========
+// Ported from the designer's engine: the cast is one continuous warp of the product's own alpha, eroded by a
+// single source pixel, hinged on its real contact line and tilted away from the light, with a penumbra that
+// widens with distance; the contact band is drawn separately at full resolution so feet stay sharp. Changes
+// made here: the canvas size is per call (the original was a fixed 1200×360 banner), absolute distances scale
+// with the canvas, the shadow colour is sampled from OUR composed background, and the protected-rectangle and
+// legacy-mode paths are dropped (this tool has no text layer and no old documents to match).
+// Shadows are drawn on the BACKGROUND layer only; products are painted afterwards, so product pixels never change.
+const SPShadow=(()=>{
+  const SHADOW_REF=657; // geometric mean of the original 1200×360 scene: absolute px below are relative to it
+  let W=1200,H=1200,SC=1;
+  const DEFAULT=Object.freeze({opacity:.58,softness:1,spread:1,distance:13,groundLine:.87,bnBlur:1,bnNearSoft:0,
+    bnContact:1,bnSquash:.32,darken:.53,colorMode:'auto',manualColor:'#603722',lightAngle:0,fanAngle:25,lengthPercent:40});
+  const LIMITS=Object.freeze({opacity:[0,1],softness:[.3,2.5],spread:[.4,2.2],distance:[0,90],groundLine:[.35,.99],
+    bnBlur:[0,2],bnNearSoft:[0,30],bnContact:[0,1.5],bnSquash:[.2,.7],darken:[.18,.88],lightAngle:[-180,180],
+    fanAngle:[10,50],lengthPercent:[5,120]});
+  const hexRE=/^#[\da-fA-F]{6}$/;
+  const toRgb=v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));
+  const rgbHex=v=>'#'+v.map(x=>Math.round(clamp(x,0,255)).toString(16).padStart(2,'0')).join('').toUpperCase();
+  const smoothstep=t=>t*t*(3-2*t);
+  const contourCache=new Map(),paintCache=new Map(),pending=new Map(),srcIds=new Map();
+  let nextId=1;
+  function sanitize(raw){
+    const out={...DEFAULT};
+    if(!raw||typeof raw!=='object')return out;
+    if(raw.colorMode==='manual')out.colorMode='manual';
+    if(hexRE.test(raw.manualColor||''))out.manualColor=raw.manualColor;
+    for(const [k,[min,max]] of Object.entries(LIMITS))if(Number.isFinite(+raw[k]))out[k]=clamp(+raw[k],min,max);
+    return out;
+  }
+  function srcId(src){
+    if(!src)return 0;
+    if(!srcIds.has(src)){srcIds.set(src,nextId++);if(srcIds.size>32)srcIds.delete(srcIds.keys().next().value);}
+    return srcIds.get(src);
+  }
+  // ---- 顏色 ----
+  // 自動：不取樣、不猜顏色，直接把影子蓋到的那一塊背景「壓暗」(multiply)。影子壓在深藍地板上就是深藍、
+  // 壓在木紋上就是暗木紋，連漸層和花紋都照著走，這比取一個平均色再畫上去準得多。
+  // 自訂：照使用者選的顏色直接畫上去（想要刻意的藝術色時用）。
+  const greyOf=rate=>rgbHex([255*clamp(rate,.18,.88),255*clamp(rate,.18,.88),255*clamp(rate,.18,.88)]);
+  function resolvedColor(s){
+    return s.colorMode==='manual'?{color:s.manualColor,multiply:false}:{color:greyOf(s.darken),multiply:true};
+  }
+  // ---- 商品輪廓：在原圖像素上先內縮 1 px，再取下半身遮罩與每一欄的落地點 ----
+  function buildContour(image){
+    const width=image.naturalWidth||image.width,height=image.naturalHeight||image.height,pixels=width*height;
+    if(!width||!height||pixels>12000000)return {supported:false,width,height};
+    const c=document.createElement('canvas');c.width=width;c.height=height;
+    const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(image,0,0);
+    const rgba=cx.getImageData(0,0,width,height).data,solid=new Uint8Array(pixels);
+    let minX=width,minY=height,maxX=-1,maxY=-1;
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const k=y*width+x;if(rgba[k*4+3]<=32)continue;
+      solid[k]=1;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+    }
+    if(maxX<0)return {supported:true,empty:true,width,height};
+    const eroded=new Uint8Array(pixels);
+    for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
+      const k=y*width+x;
+      if(solid[k]&&solid[k-1]&&solid[k+1]&&solid[k-width]&&solid[k+width])eroded[k]=1;
+    }
+    const tightW=maxX-minX+1,tightH=maxY-minY+1,bodyAlpha=new Uint8Array(tightW*tightH);
+    for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++)bodyAlpha[(y-minY)*tightW+(x-minX)]=eroded[y*width+x]?255:0;
+    const feet=new Array(width).fill(null),lowerStart=Math.floor((minY+maxY)/2);
+    for(let x=minX;x<=maxX;x++)for(let y=maxY;y>=lowerStart;y--){
+      if(eroded[y*width+x]||solid[y*width+x]){feet[x]=y;break;}
+    }
+    return {supported:true,empty:false,width,height,bounds:{minX,minY,maxX,maxY},lowerStart,feet,bodyAlpha,tightW,tightH};
+  }
+  // Decoding and contour analysis are async and cached per source; paint() needs the result to be ready.
+  function prepare(src){
+    if(typeof src!=='string'||!src)return Promise.resolve();
+    if(contourCache.has(src))return Promise.resolve();
+    if(pending.has(src))return pending.get(src);
+    const p=new Promise((resolve,reject)=>{
+      const image=new Image();
+      image.onload=()=>{
+        try{
+          contourCache.set(src,buildContour(image));
+          if(contourCache.size>8)contourCache.delete(contourCache.keys().next().value);
+          paintCache.clear();resolve();
+        }catch(err){reject(err);}
+      };
+      image.onerror=()=>reject(Error('無法分析商品透明輪廓'));
+      image.src=src;
+    }).finally(()=>pending.delete(src));
+    pending.set(src,p);return p;
+  }
+  // A source-PNG pixel mapped into the scene: the product box is centred on (g.x, g.y-g.h/2) and rotated there.
+  function footPoint(g,profile,x,y){
+    const px=(x+.5)/profile.width*g.w-g.w/2,py=(y+.5)/profile.height*g.h-g.h/2;
+    const a=(g.rotation||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+    return {x:g.x+px*c-py*s,y:g.y-g.h/2+px*s+py*c};
+  }
+  function lightDirection(angle){const a=clamp(+angle||0,-180,180)*Math.PI/180;return {x:-Math.sin(a),y:Math.cos(a)};}
+  function ellipse(ctx,x,y,rx,ry,color,opacity){
+    if(rx<.5||ry<.5||opacity<=0)return;
+    const rgb=toRgb(color).join(',');
+    ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+    const g=ctx.createRadialGradient(0,0,.04,0,0,1);
+    g.addColorStop(0,`rgba(${rgb},${clamp(opacity,0,.95)})`);
+    g.addColorStop(.55,`rgba(${rgb},${clamp(opacity*.55,0,.95)})`);
+    g.addColorStop(1,`rgba(${rgb},0)`);
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,1,1,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  // The contact band follows the product's real foot line, so a bottle's round base and a box's straight
+  // edge each read correctly, and a gap under an arch stays a gap.
+  function drawContact(ctx,g,s,color,profile,cast){
+    if(!profile||!profile.supported||profile.empty)return false;
+    const {feet,bounds,width}=profile;
+    const minFloor=bounds.maxY-Math.max(2,(bounds.maxY-bounds.minY)*.085);
+    const step=Math.max(1,Math.ceil(width/450)),segments=[];let active=[];
+    for(let x=bounds.minX;x<=bounds.maxX+step;x+=step){
+      const y=x<=bounds.maxX?feet[x]:null;
+      if(y==null||y<minFloor){if(active.length>1)segments.push(active);active=[];}
+      else active.push(footPoint(g,profile,x,y));
+    }
+    if(active.length>1)segments.push(active);
+    if(!segments.length)return false;
+    const rgb=toRgb(color).join(',');
+    const visibleH=(bounds.maxY-bounds.minY+1)/profile.height*g.h;
+    const reach=(1-s.groundLine)*Math.min(35*SC,visibleH*.28);
+    for(const layer of [{blur:1.2,width:2.9,alpha:.62,offset:0},{blur:3.7,width:7,alpha:.23,offset:.5},{blur:7.5,width:12,alpha:.10,offset:1}]){
+      ctx.save();ctx.filter=`blur(${(layer.blur*s.softness*SC).toFixed(2)}px)`;
+      ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=layer.width*s.softness*SC;
+      ctx.strokeStyle=`rgba(${rgb},${clamp(s.opacity*layer.alpha,0,.95)})`;
+      for(const segment of segments){
+        ctx.beginPath();segment.forEach((p,i)=>{
+          const x=p.x+cast.x*s.distance*SC*layer.offset*.13,y=p.y+cast.y*s.distance*SC*layer.offset*.13+reach*layer.offset;
+          if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+        });ctx.stroke();
+      }
+      ctx.restore();
+    }
+    return true;
+  }
+  // Fallback for a source too large to analyse: a plain pool under the product, never nothing.
+  function drawFallback(ctx,g,s,color,cast){
+    ellipse(ctx,g.x,g.y+1,Math.max(4,g.w*.37*s.spread),Math.max(2,g.h*.018*s.softness),color,s.opacity*.53);
+    ellipse(ctx,g.x+cast.x*g.h*.25,g.y+2+cast.y*g.h*.12,Math.max(9,g.w*.52*s.spread),Math.max(4,g.h*.05*s.softness),color,s.opacity*.22);
+  }
+  // The cast: the whole eroded body tipped onto the floor, hinged on its contact line. Light only sets the
+  // direction it falls in; the hinge never rotates, so two feet stay apart where they touch the ground.
+  function drawCast(ctx,g,s,color,src,lengthFraction){
+    const profile=contourCache.get(src);
+    const light=lightDirection(s.lightAngle);
+    if(!profile||!profile.supported||!profile.bodyAlpha){drawFallback(ctx,g,s,color,light);return;}
+    if(profile.empty||s.opacity<=0)return;
+    const {bounds,tightW,tightH,bodyAlpha}=profile;
+    const visibleW=(bounds.maxX-bounds.minX+1)/profile.width*g.w;
+    const visibleH=(bounds.maxY-bounds.minY+1)/profile.height*g.h;
+    // A wide, low product (a lying box, a screen) would hide its whole shadow behind itself if reach came
+    // from its height alone.
+    const wide=visibleW>visibleH*1.4;
+    const baseReach=visibleH*(.48+.22*s.bnSquash/.32)+s.distance*1.35*SC;
+    const reach=clamp(Math.max(baseReach,wide?visibleW*.95:0),12*SC,218*SC)*lengthFraction;
+    if(reach<=0)return;
+    const midpoint=(bounds.minX+bounds.maxX)/2;
+    const pivot=footPoint(g,profile,midpoint,bounds.maxY);
+    const rotation=(g.rotation||0)*Math.PI/180;
+    const baseline={x:Math.cos(rotation),y:Math.sin(rotation)},normal={x:-baseline.y,y:baseline.x};
+    const lateralReach=reach*(light.x*baseline.x+light.y*baseline.y);
+    let normalReach=reach*(light.x*normal.x+light.y*normal.y);
+    // Light straight along the contact line would flatten the projection onto a line (its inverse is
+    // singular): keep a little ground-plane tilt so the silhouette stays drawable.
+    const minNormal=.10*reach;
+    if(Math.abs(normalReach)<minNormal)normalReach=(normalReach<0?-1:1)*minNormal;
+    const cast={x:baseline.x*lateralReach+normal.x*normalReach,y:baseline.y*lateralReach+normal.y*normalReach};
+    const scaleX=g.w/profile.width*s.spread;
+    const halfNear=visibleW*.5*s.spread,maxFan=reach*Math.tan(s.fanAngle*Math.PI/360),halfFar=halfNear+maxFan;
+    const vertices=[
+      {x:pivot.x-baseline.x*halfNear,y:pivot.y-baseline.y*halfNear},
+      {x:pivot.x+baseline.x*halfNear,y:pivot.y+baseline.y*halfNear},
+      {x:pivot.x+cast.x-baseline.x*halfFar,y:pivot.y+cast.y-baseline.y*halfFar},
+      {x:pivot.x+cast.x+baseline.x*halfFar,y:pivot.y+cast.y+baseline.y*halfFar}
+    ];
+    const bands=5;
+    const radii=Array.from({length:bands},(_,i)=>{const u=i/(bands-1);return Math.max(.7,((.7+19*u*u)*s.bnBlur*s.softness+s.bnNearSoft*(1-u))*SC);});
+    const pad=Math.ceil(Math.max(...radii)*3+3);
+    const left=clamp(Math.floor(Math.min(...vertices.map(v=>v.x))-pad),0,W),right=clamp(Math.ceil(Math.max(...vertices.map(v=>v.x))+pad),0,W);
+    const top=clamp(Math.floor(Math.min(...vertices.map(v=>v.y))-pad),0,H),bottom=clamp(Math.ceil(Math.max(...vertices.map(v=>v.y))+pad),0,H);
+    const cw=right-left,ch=bottom-top;
+    if(cw<=0||ch<=0)return;
+    const base=document.createElement('canvas');base.width=cw;base.height=ch;
+    const bc=base.getContext('2d',{willReadFrequently:true});
+    const baseData=bc.createImageData(cw,ch),bytes=baseData.data,rgb=toRgb(color);
+    const span=Math.max(1,bounds.maxY-bounds.minY);
+    const sample=(x,y)=>{
+      const dx=x-pivot.x,dy=y-pivot.y,u=(dx*normal.x+dy*normal.y)/normalReach;
+      if(u<0||u>1)return 0;
+      const lateral=dx*baseline.x+dy*baseline.y,fanScale=1+maxFan*u/Math.max(1,halfNear);
+      const tx=midpoint+(lateral-u*lateralReach)/(scaleX*fanScale)-bounds.minX,ty=bounds.maxY-u*span-bounds.minY;
+      if(tx<0||ty<0||tx>=tightW||ty>=tightH)return 0;
+      const x0=Math.floor(tx),y0=Math.floor(ty),x1=Math.min(tightW-1,x0+1),y1=Math.min(tightH-1,y0+1);
+      const fx=tx-x0,fy=ty-y0,row0=y0*tightW,row1=y1*tightW;
+      const first=bodyAlpha[row0+x0]*(1-fx)+bodyAlpha[row0+x1]*fx;
+      const second=bodyAlpha[row1+x0]*(1-fx)+bodyAlpha[row1+x1]*fx;
+      const mask=(first*(1-fy)+second*fy)/255;
+      if(mask<.001)return 0;
+      const fade=Math.pow(1-smoothstep(u),.58);
+      const weight=wide?1-.23*smoothstep(clamp((u-.36)/.64,0,1)):1;
+      return clamp(mask*s.opacity*.90*fade*weight,0,.95);
+    };
+    // Four subpixel samples per output pixel: no stair steps on a nearly vertical mapped edge.
+    const offsets=[[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]];
+    const inkLeft=clamp(Math.floor(Math.min(...vertices.map(v=>v.x))-1),left,right);
+    const inkRight=clamp(Math.ceil(Math.max(...vertices.map(v=>v.x))+1),left,right);
+    const inkTop=clamp(Math.floor(Math.min(...vertices.map(v=>v.y))-1),top,bottom);
+    const inkBottom=clamp(Math.ceil(Math.max(...vertices.map(v=>v.y))+1),top,bottom);
+    for(let y=inkTop;y<inkBottom;y++)for(let x=inkLeft;x<inkRight;x++){
+      let coverage=0;
+      for(const [ox,oy] of offsets)coverage+=sample(x+.5+ox,y+.5+oy);
+      if(coverage<=0)continue;
+      const i=((y-top)*cw+x-left)*4;
+      bytes[i]=rgb[0];bytes[i+1]=rgb[1];bytes[i+2]=rgb[2];bytes[i+3]=Math.round(coverage*255/offsets.length);
+    }
+    bc.putImageData(baseData,0,0);
+    // One blur per radius, then a partition of unity between the two nearest radii: sharp at the foot,
+    // softer with distance, without the dark overlap bands that adding the layers would give.
+    const blurred=radii.map(radius=>{
+      const c=document.createElement('canvas');c.width=cw;c.height=ch;
+      const b=c.getContext('2d',{willReadFrequently:true});
+      b.filter=`blur(${radius.toFixed(2)}px)`;b.drawImage(base,0,0);b.filter='none';
+      const data=b.getImageData(0,0,cw,ch).data,alpha=new Uint8Array(cw*ch);
+      for(let k=0;k<alpha.length;k++)alpha[k]=data[k*4+3];
+      return alpha;
+    });
+    const output=document.createElement('canvas');output.width=cw;output.height=ch;
+    const oc=output.getContext('2d'),out=oc.createImageData(cw,ch),dst=out.data;
+    const castSq=Math.max(1,cast.x*cast.x+cast.y*cast.y);
+    for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
+      const dist=clamp(((x+left+.5-pivot.x)*cast.x+(y+top+.5-pivot.y)*cast.y)/castSq,0,1);
+      const f=dist*(bands-1),lo=Math.min(bands-2,Math.floor(f)),t=smoothstep(f-lo),index=y*cw+x;
+      const a=Math.round(blurred[lo][index]*(1-t)+blurred[lo+1][index]*t);
+      if(a===0)continue;
+      const j=index*4;dst[j]=rgb[0];dst[j+1]=rgb[1];dst[j+2]=rgb[2];dst[j+3]=a;
+    }
+    oc.putImageData(out,0,0);
+    ctx.save();ctx.drawImage(output,left,top);ctx.restore();
+    if(s.bnContact>0){
+      const contact={...s,opacity:clamp(s.opacity*s.bnContact,0,1),softness:s.softness+.04*s.bnNearSoft};
+      if(!drawContact(ctx,g,contact,color,profile,light))drawFallback(ctx,g,contact,color,light);
+    }
+  }
+  function paint(ctx,g,raw,src){
+    const s=sanitize(raw);
+    if(s.opacity<=0||!g||!Number.isFinite(g.w)||g.w<=0)return;
+    W=ctx.canvas.width;H=ctx.canvas.height;SC=Math.sqrt(W*H)/SHADOW_REF;
+    const {color,multiply}=resolvedColor(s);
+    const key=JSON.stringify([srcId(src),color,s,g.x,g.y,g.w,g.h,g.rotation||0,W,H]);
+    let layer=paintCache.get(key);
+    if(layer)paintCache.delete(key);
+    else{
+      layer=document.createElement('canvas');layer.width=W;layer.height=H;
+      drawCast(layer.getContext('2d'),g,s,color,src,clamp(s.lengthPercent/100,.05,1.2));
+    }
+    paintCache.set(key,layer);
+    if(paintCache.size>12)paintCache.delete(paintCache.keys().next().value);
+    // multiply = darken whatever the shadow covers; the background must already be on ctx.
+    ctx.save();if(multiply)ctx.globalCompositeOperation='multiply';
+    ctx.drawImage(layer,0,0);ctx.restore();
+  }
+  // True when the shadows must be drawn straight onto the background (they darken it) rather than
+  // on a transparent layer of their own.
+  function needsBackdrop(raw){return resolvedColor(sanitize(raw)).multiply;}
+  return {DEFAULT,LIMITS,sanitize,prepare,paint,needsBackdrop,lightDirection};
+})();
+// 主光源方向 → 影子落下的方向（引擎的角度：0 = 光從後方、影子往前；角度是影子倒下的方向）。
+// 在畫布上拉過影子之後，角度就以拉出來的為準（null = 跟著「主光源方向」的三個預設）。
+var globalShadowAngle=null;
+// 畫布上拉影子時用的換算：方向向量 = (-sin a, cos a)，所以反過來 a = atan2(-x, y)。
+function shadowAngleFromVector(dx,dy){return Math.atan2(-dx,dy)*180/Math.PI;}
+function shadowVectorFromAngle(deg){const a=deg*Math.PI/180;return {x:-Math.sin(a),y:Math.cos(a)};}
+// 每個商品可以有自己的影子方向與長度（存在商品元素上，跟著構圖暫存一起存檔）。
+function productShadowOverride(el){
+  if(!el||el.dataset.shadowOwn!=='1')return null;
+  return {lightAngle:clamp(parseFloat(el.dataset.shadowAngle)||0,-180,180),
+    lengthPercent:clamp(parseFloat(el.dataset.shadowLength)||40,5,120)};
+}
+function setProductShadowOverride(el,next){
+  if(!el)return;
+  if(!next){delete el.dataset.shadowOwn;delete el.dataset.shadowAngle;delete el.dataset.shadowLength;}
+  else{
+    el.dataset.shadowOwn='1';
+    el.dataset.shadowAngle=String(Math.round(clamp(next.lightAngle,-180,180)*10)/10);
+    el.dataset.shadowLength=String(Math.round(clamp(next.lengthPercent,5,120)));
+  }
+  syncShadowOwnUI();markUpdated();
+  scheduleCompositePreview();scheduleStageShadow();
+}
+// Settings for one product: the global ones unless that product has its own direction.
+function shadowSettingsFor(base,own){return own?{...base,...own}:base;}
+// Slider ids are kept from the earlier shadow controls so saved layouts still restore.
+const SHADOW_SLIDERS=[['contact','shadowContact'],['cast','shadowCast'],['soft','shadowSoft'],['length','shadowLength']];
 function getShadowSettings(){
   const v=id=>clamp((parseFloat(document.getElementById(id)?.value)||0)/100,0,1);
-  return {contact:v('shadowContact'),cast:v('shadowCast'),soft:v('shadowSoft'),light:keyLightValue()};
+  const manual=document.getElementById('shadowColorAuto')?.checked===false;
+  return {
+    opacity:v('shadowCast'),
+    bnContact:v('shadowContact')*1.5,
+    softness:.3+v('shadowSoft')*2.2,
+    lengthPercent:clamp(parseFloat(document.getElementById('shadowLength')?.value)||40,5,120),
+    lightAngle:globalShadowAngle!=null?globalShadowAngle:(KEY_LIGHT_ANGLE[keyLightValue()]??0),
+    colorMode:manual?'manual':'auto',
+    manualColor:document.getElementById('shadowColor')?.value||'#603722'
+  };
 }
-// Renders one product alone into a small canvas covering its rotated bounds and finds its silhouette's
-// lowest edge ("floor line") and the width of its bottom band (footprint).
-function productSilhouette(p,img){
-  const b=p.rotatedBounds,x0=Math.floor(b.left),y0=Math.floor(b.top);
-  const w=Math.max(1,Math.ceil(b.right)-x0),h=Math.max(1,Math.ceil(b.bottom)-y0);
+// ---- 影子顏色預覽：自動模式畫面上不是灰色，而是「腳下那塊背景被壓暗後的顏色」。 ----
+// 成品是逐像素相乘（連花紋、漸層都跟著走），這裡只是把那個結果算成「一個代表色」顯示在色塊上，
+// 也當作切到自訂顏色時的起點：先吸色，再依吸到的顏色加深。
+let _bgSample=null;
+function backgroundSampleCanvas(){
+  if(!returnedBackground)return null;
+  const {width:W,height:H}=getOutputSize();
+  const key=[returnedBackgroundSrc.length,W,H,stageBgAdj.x,stageBgAdj.y,stageBgAdj.zoom].join('|');
+  if(_bgSample&&_bgSample.key===key)return _bgSample;
+  const k=Math.min(1,320/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k));
   const c=document.createElement('canvas');c.width=w;c.height=h;
-  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';
-  g.translate(-x0,-y0);paintProduct(g,p,img);
-  const d=g.getImageData(0,0,w,h).data,solid=(x,y)=>d[(y*w+x)*4+3]>60;
-  let maxY=-1,minY=-1;
-  for(let y=h-1;y>=0&&maxY<0;y--)for(let x=0;x<w;x++)if(solid(x,y)){maxY=y;break;}
-  if(maxY<0)return null;
-  for(let y=0;y<=maxY&&minY<0;y++)for(let x=0;x<w;x++)if(solid(x,y)){minY=y;break;}
-  const band=Math.max(2,Math.round((maxY-minY+1)*.035));
-  let minX=w,maxX=-1;
-  for(let y=Math.max(0,maxY-band);y<=maxY;y++)for(let x=0;x<w;x++)if(solid(x,y)){if(x<minX)minX=x;if(x>maxX)maxX=x;}
-  return {canvas:c,x0,y0,floorY:y0+maxY+1,topY:y0+minY,footCx:x0+(minX+maxX+1)/2,footW:maxX-minX+1};
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.setTransform(w/W,0,0,h/H,0,0);
+  drawBackgroundPlaced(g,returnedBackground,backgroundPlacement(returnedBackground,W,H,stageBgAdj),W,H);
+  g.setTransform(1,0,0,1,0,0);
+  _bgSample={key,data:g.getImageData(0,0,w,h),w,h};
+  return _bgSample;
 }
-// Draws shadows onto the BACKGROUND layer only. Products are painted afterwards, so product pixels never change.
-function drawProductShadows(ctx,snapshot,images,s){
-  const contact=clamp(+s.contact||0,0,1),cast=clamp(+s.cast||0,0,1),soft=clamp(+s.soft||0,0,1);
-  if(!contact&&!cast)return;
-  const W=ctx.canvas.width,H=ctx.canvas.height,lx=s.light==='left'?-1:s.light==='right'?1:0;
-  const sils=snapshot.products.map((p,i)=>productSilhouette(p,images[i])).filter(Boolean);
-  if(!sils.length)return;
-  if(cast){
-    // Each silhouette is projected onto the floor plane behind the product (squashed, skewed away from
-    // the light), faded with distance from the floor line, then all are unioned into one black layer.
-    const layer=document.createElement('canvas');layer.width=W;layer.height=H;
-    const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;
-    const lg=layer.getContext('2d'),tg=tmp.getContext('2d');
-    const skx=-lx*.75,sy=.28;let maxH=0;
-    sils.forEach(q=>{
-      const fy=q.floorY,ph=Math.max(1,fy-q.topY);maxH=Math.max(maxH,ph);
-      tg.setTransform(1,0,0,1,0,0);tg.globalCompositeOperation='source-over';tg.clearRect(0,0,W,H);
-      tg.setTransform(1,0,-skx,sy,skx*fy,fy*(1-sy));tg.drawImage(q.canvas,q.x0,q.y0);
-      tg.setTransform(1,0,0,1,0,0);tg.globalCompositeOperation='destination-in';
-      const fade=tg.createLinearGradient(0,fy,0,fy-ph*sy);
-      fade.addColorStop(0,'rgba(0,0,0,1)');fade.addColorStop(1,'rgba(0,0,0,0)');
-      tg.fillStyle=fade;tg.fillRect(0,0,W,H);
-      lg.drawImage(tmp,0,0);
-    });
-    lg.globalCompositeOperation='source-in';lg.fillStyle='#000';lg.fillRect(0,0,W,H);
-    const blur=Math.max(2,maxH*(.008+.045*soft));
-    ctx.save();ctx.globalAlpha=cast*.6;
-    if(typeof ctx.filter==='string'){ctx.filter='blur('+blur.toFixed(1)+'px)';ctx.drawImage(layer,0,0);}
-    else{ctx.shadowColor='#000';ctx.shadowBlur=blur*2;ctx.shadowOffsetX=W*2;ctx.drawImage(layer,-W*2,0);}
-    ctx.restore();
+// Median of a patch where the shadow actually lands: just in front of the product's feet, along its direction.
+function sampledShadowColor(){
+  const hex=v=>'#'+v.map(x=>Math.round(clamp(x,0,255)).toString(16).padStart(2,'0')).join('').toUpperCase();
+  const s=getShadowSettings(),rate=clamp(SPShadow.sanitize(s).darken,.18,.88);
+  const sample=backgroundSampleCanvas();
+  if(!sample)return {under:'#FFFFFF',shadow:hex([255*rate,255*rate,255*rate]),hasBackground:false};
+  const el=(active&&active.isConnected?active:getProductElements()[0])||null;
+  const own=productShadowOverride(el);
+  const dir=shadowVectorFromAngle(own?own.lightAngle:s.lightAngle);
+  // Foot of the product in canvas fractions, then a short step along the shadow's direction.
+  let fx=.5,fy=.75;
+  if(el){
+    fx=((parseFloat(el.style.left)||0)+(parseFloat(el.style.width)||20)/2)/100;
+    fy=((parseFloat(el.style.top)||0)+(parseFloat(el.style.height)||30))/100;
   }
-  if(contact){
-    // Contact shadow: two soft ellipses (wide + dense core) under each product's actual bottom footprint.
-    sils.forEach(q=>{
-      const rx=Math.max(8,q.footW/2*1.15),ry=Math.max(4,rx*(.11+.1*soft));
-      const cx=q.footCx-lx*rx*.06,cy=q.floorY-ry*.15;
-      [[1,.5],[.6,.65]].forEach(([k,a])=>{
-        const r=rx*k,alpha=contact*a;
-        ctx.save();ctx.translate(cx,cy);ctx.scale(1,ry/rx);
-        const g=ctx.createRadialGradient(0,0,0,0,0,r);
-        g.addColorStop(0,'rgba(0,0,0,'+alpha+')');g.addColorStop(.5,'rgba(0,0,0,'+(alpha*.5)+')');g.addColorStop(1,'rgba(0,0,0,0)');
-        ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.restore();
-      });
-    });
+  const step=.05;
+  const cx=Math.round(clamp(fx+dir.x*step,0,1)*(sample.w-1)),cy=Math.round(clamp(fy+dir.y*step,0,1)*(sample.h-1));
+  const d=sample.data.data,values=[[],[],[]],span=Math.max(2,Math.round(sample.w*.02));
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+    const x=Math.round(clamp(cx+dx*span,0,sample.w-1)),y=Math.round(clamp(cy+dy*span,0,sample.h-1)),i=(y*sample.w+x)*4;
+    if(d[i+3]<40)continue;
+    for(let k=0;k<3;k++)values[k].push(d[i+k]);
   }
+  if(!values[0].length)return {under:'#FFFFFF',shadow:hex([255*rate,255*rate,255*rate]),hasBackground:true};
+  const under=values.map(v=>v.sort((a,b)=>a-b)[Math.floor(v.length/2)]);
+  return {under:hex(under),shadow:hex(under.map(v=>v*rate)),hasBackground:true};
+}
+// In 自動 the picker shows (and is seeded with) that colour; in 自訂 the user's own colour stays untouched.
+function syncShadowColorSwatch(){
+  const picker=document.getElementById('shadowColor'),note=document.getElementById('shadowColorNote');
+  const auto=document.getElementById('shadowColorAuto')?.checked!==false;
+  if(!picker)return;
+  picker.disabled=auto;
+  if(auto){
+    const {under,shadow,hasBackground}=sampledShadowColor();
+    picker.value=shadow;picker.title='影子顏色 '+shadow+'（腳下背景 '+under+' 壓暗後）';
+    if(note)note.textContent=hasBackground?shadow:shadow+'（還沒貼背景）';
+  }else if(note)note.textContent=picker.value.toUpperCase();
+}
+// Each product's geometry for the engine: x = centre, y = the bottom of its image box (its feet).
+function shadowGeometry(p){
+  return {x:p.center.x,y:p.pixels.y+p.pixels.height,w:p.pixels.width,h:p.pixels.height,rotation:p.rotationCW};
+}
+async function drawProductShadows(ctx,snapshot,images,s){
+  if(!s||(!(s.opacity>0)))return;
+  await Promise.all(snapshot.products.map(p=>SPShadow.prepare(p.src).catch(()=>{})));
+  snapshot.products.forEach(p=>SPShadow.paint(ctx,shadowGeometry(p),shadowSettingsFor(s,p.shadowOwn),p.src));
 }
 // ---- 成品輸出尺寸（嚴格模式、混合模式共用） ----
 // The layout canvas (1200×1200 for 1:1) would shrink every product to its slot: a 1500 px product photo painted
@@ -4017,7 +4540,7 @@ function renderOutSizeChoice(el,out,W,H){
   }));
 }
 // `size` renders at another output size (see fullQualitySize); everything is still drawn in layout coordinates.
-async function renderLayout(snapshot,{annotated=false,background=null,transparent=false,shadow=null,size=null,asCanvas=false}={}){
+async function renderLayout(snapshot,{annotated=false,background=null,bgAdjust=null,transparent=false,shadow=null,size=null,asCanvas=false}={}){
   const W=snapshot.canvas.width,H=snapshot.canvas.height;
   const c=document.createElement('canvas');c.width=size?.w||W;c.height=size?.h||H;
   const ctx=c.getContext('2d');
@@ -4027,15 +4550,19 @@ async function renderLayout(snapshot,{annotated=false,background=null,transparen
   if(background){
     const fit=backgroundFit(background,W,H);
     if(fit.crop>BG_MAX_CROP)throw new Error('背景比例和 '+snapshot.canvas.aspectRatio+' 畫布差太多（要裁掉 '+Math.round(fit.crop*100)+'%）。請在生圖工具選 '+snapshot.canvas.aspectRatio+' 比例重新生成。工具不會拉伸背景，也不會改動商品來配合背景。');
-    ctx.drawImage(background,fit.x,fit.y,fit.w,fit.h);
+    drawBackgroundPlaced(ctx,background,backgroundPlacement(background,W,H,bgAdjust),W,H);
   }else if(!transparent){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}
   const images=await Promise.all(snapshot.products.map(p=>decodeAsset(p.src)));
   if(shadow){
-    if(c.width===W&&c.height===H)drawProductShadows(ctx,snapshot,images,shadow);
+    if(c.width===W&&c.height===H)await drawProductShadows(ctx,snapshot,images,shadow);
     else{
       // Shadows work in canvas pixels; they are soft, so draw them at layout size on their own layer and enlarge.
+      // In 自動 colour the layer darkens what it covers, so it has to meet the background here, not on the layer.
       const sc=document.createElement('canvas');sc.width=W;sc.height=H;
-      drawProductShadows(sc.getContext('2d'),snapshot,images,shadow);ctx.drawImage(sc,0,0,W,H);
+      await drawProductShadows(sc.getContext('2d'),snapshot,images,shadow);
+      ctx.save();
+      if(SPShadow.needsBackdrop(shadow))ctx.globalCompositeOperation='multiply';
+      ctx.drawImage(sc,0,0,W,H);ctx.restore();
     }
   }
   snapshot.products.forEach((p,i)=>paintProduct(ctx,p,images[i]));
@@ -4115,33 +4642,282 @@ async function exportLayoutPNG(){
 }
 
 let returnedBackground=null,returnedBackgroundSrc='';
+// 先貼背景也可以，但成品 PNG 的解析度是依商品原圖算的，所以要等商品進來才能下載
+function syncCompositeDownload(){
+  const btn=document.getElementById('downloadComposite');
+  if(!btn)return;
+  const ok=!!returnedBackground&&getProductElements().length>0;
+  btn.disabled=!ok;
+  btn.title=ok?'':(returnedBackground?'先到左邊上傳商品，才能輸出成品':'先貼回 AI 生成的背景');
+}
 async function previewReturnedBackground(){
   const img=document.getElementById('compositePreview');if(!img||!returnedBackground)return;
   let snapshot,src;
-  try{snapshot=await readyLayout();src=await renderLayout(snapshot,{background:returnedBackground,shadow:getShadowSettings()});}
+  try{snapshot=await readyLayout({allowEmpty:true});src=await renderLayout(snapshot,{background:returnedBackground,bgAdjust:stageBgAdj,shadow:getShadowSettings()});}
   catch(err){img.classList.add('hidden');throw err;} // never leave a stale composite on screen
   img.src=src;img.classList.remove('hidden');img.dataset.layoutId=snapshot.layoutId;
-  renderOutSizeChoice(document.getElementById('strictOutSize'),fullQualitySize(snapshot),snapshot.canvas.width,snapshot.canvas.height);
-  const note=backgroundFitNote(backgroundFit(returnedBackground,snapshot.canvas.width,snapshot.canvas.height));
-  document.getElementById('compositeStatus').textContent='預覽：'+snapshot.layoutId+'。'+(note?note+'。':'')+'改過排版後請按「更新合成預覽」；下載一律使用當下的排版。';
+  syncCompositeDownload();
+  renderOutSizeChoice(document.getElementById('strictOutSize'),snapshot.products.length?fullQualitySize(snapshot):null,snapshot.canvas.width,snapshot.canvas.height);
+  const W=snapshot.canvas.width,H=snapshot.canvas.height;
+  const notes=[backgroundFitNote(backgroundFit(returnedBackground,W,H)),backgroundExposedNote(backgroundExposed(backgroundPlacement(returnedBackground,W,H,stageBgAdj),W,H))].filter(Boolean);
+  const tail=snapshot.products.length
+    ?'背景也鋪在中間畫布上了：商品要站在地板或展台上，影子才會落在地面；擺不到時，按畫布左下角「移動背景」把地板拖上來。預覽會跟著自動更新。'
+    :'背景已經鋪在中間畫布上了。現在到左邊上傳商品，就能對著這張背景的地板擺位置、調大小，影子跟成品下載也會一起開。';
+  document.getElementById('compositeStatus').textContent=notes.map(n=>n+'。').join('')+tail;
 }
 let _compositePreviewTimer=0;
 function scheduleCompositePreview(){
   if(!returnedBackground)return;
   clearTimeout(_compositePreviewTimer);
-  _compositePreviewTimer=setTimeout(()=>previewReturnedBackground().catch(e=>{document.getElementById('compositeStatus').textContent=e.message;}),120);
+  _compositePreviewTimer=setTimeout(()=>previewReturnedBackground().catch(e=>{document.getElementById('compositeStatus').textContent=e.message;}),180);
 }
+// The returned background is also laid under the editor canvas, at exactly the placement the composite uses,
+// so products can be sized and placed against the real floor instead of guessed. When the AI put the floor
+// lower than the products may go, 移動背景 lets the user drag / zoom the background itself (stageBgAdj), which the
+// composite follows. Strict mode only: the hybrid AI picture already contains the products.
+// `var` so gen() / setPromptMode() can run before this line.
+var stageBgUrl='',stageBgHidden=false,stageBgMoving=false,stageBgAdj={x:0,y:0,zoom:1},_stageBgDrag=null;
+// Editor copy of the background: downsized, with half its size of stretched edge added on every side, so CSS
+// can show any allowed shift without blank areas, and dragging only changes two CSS variables.
+async function buildStageBgImage(bg){
+  const s=Math.min(1,1400/Math.max(bg.naturalWidth,bg.naturalHeight)),w=Math.max(1,Math.round(bg.naturalWidth*s)),h=Math.max(1,Math.round(bg.naturalHeight*s));
+  const c=document.createElement('canvas');c.width=w*2;c.height=h*2;
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';
+  drawBackgroundPlaced(g,bg,{x:w/2,y:h/2,w,h,bw:bg.naturalWidth,bh:bg.naturalHeight},w*2,h*2);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+  return URL.createObjectURL(blob);
+}
+function syncStageBg(){
+  if(!stageBgAdj)return; // called during start-up (canvas ratio / mode), before the state above exists
+  const on=promptMode==='strict'&&!!stageBgUrl&&!!returnedBackground,show=on&&!stageBgHidden;
+  if(!show)stageBgMoving=false;
+  const st=document.getElementById('stage');
+  if(st){
+    st.classList.toggle('hasBg',show);st.classList.toggle('bgMove',show&&stageBgMoving);
+    if(show){
+      const {width:W,height:H}=getOutputSize(),pl=backgroundPlacement(returnedBackground,W,H,stageBgAdj);
+      // The padded image is twice the background's size, its background part starting at a quarter.
+      const sw=pl.w*2/W,sh=pl.h*2/H,lx=(pl.x-pl.w/2)/W,ly=(pl.y-pl.h/2)/H;
+      st.style.setProperty('--stage-bg','url("'+stageBgUrl+'")');
+      st.style.setProperty('--stage-bg-size',(sw*100).toFixed(4)+'% '+(sh*100).toFixed(4)+'%');
+      st.style.setProperty('--stage-bg-pos',(lx/(1-sw)*100).toFixed(4)+'% '+(ly/(1-sh)*100).toFixed(4)+'%');
+    }else ['--stage-bg','--stage-bg-size','--stage-bg-pos'].forEach(k=>st.style.removeProperty(k));
+  }
+  const $=id=>document.getElementById(id);
+  if($('stageBgBar'))$('stageBgBar').hidden=!on;
+  if($('stageBgHint'))$('stageBgHint').hidden=!stageBgMoving;
+  const mv=$('stageBgMove');
+  if(mv){mv.hidden=stageBgHidden;mv.textContent=stageBgMoving?'✓ 完成':'✥ 移動背景';mv.setAttribute('aria-pressed',String(stageBgMoving));}
+  if($('stageBgZoomWrap'))$('stageBgZoomWrap').hidden=!stageBgMoving;
+  if($('stageBgReset'))$('stageBgReset').hidden=!stageBgMoving;
+  if($('stageBgZoom'))$('stageBgZoom').value=Math.round(stageBgAdj.zoom*100);
+  if($('stageBgZoomOut'))$('stageBgZoomOut').textContent=Math.round(stageBgAdj.zoom*100)+'%';
+  const tg=$('stageBgToggle');
+  if(tg){tg.hidden=stageBgMoving;tg.textContent=stageBgHidden?'顯示 AI 背景':'隱藏 AI 背景';}
+}
+function setStageBgAdj(next){
+  stageBgAdj={x:clamp(next.x,-BG_SHIFT_MAX,BG_SHIFT_MAX),y:clamp(next.y,-BG_SHIFT_MAX,BG_SHIFT_MAX),zoom:clamp(next.zoom,1,BG_ZOOM_MAX)};
+  _bgSample=null; // the sample patch moves with the background
+  syncStageBg();scheduleCompositePreview();scheduleStageShadow();
+}
+// Zoom about a point given as shares of the canvas (0..1): that spot of the background stays under it.
+function zoomStageBg(zoom,fx=.5,fy=.5){
+  const z=clamp(zoom,1,BG_ZOOM_MAX),r=z/stageBgAdj.zoom;
+  setStageBgAdj({x:fx-.5-(fx-.5-stageBgAdj.x)*r,y:fy-.5-(fy-.5-stageBgAdj.y)*r,zoom:z});
+}
+function setStageBgMoving(on){stageBgMoving=!!on&&!stageBgHidden;syncStageBg();}
+document.getElementById('stageBgToggle')?.addEventListener('click',()=>{stageBgHidden=!stageBgHidden;syncStageBg();});
+document.getElementById('stageBgMove')?.addEventListener('click',()=>setStageBgMoving(!stageBgMoving));
+document.getElementById('stageBgReset')?.addEventListener('click',()=>setStageBgAdj({x:0,y:0,zoom:1}));
+document.getElementById('stageBgZoom')?.addEventListener('input',e=>zoomStageBg((+e.target.value||100)/100));
+(()=>{
+  const st=document.getElementById('stage');if(!st)return;
+  st.addEventListener('pointerdown',e=>{
+    if(!st.classList.contains('bgMove')||e.button>0)return;
+    e.preventDefault();const r=st.getBoundingClientRect();
+    _stageBgDrag={sx:e.clientX,sy:e.clientY,x:stageBgAdj.x,y:stageBgAdj.y,w:r.width,h:r.height};
+    st.classList.add('bgDragging');try{st.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  st.addEventListener('pointermove',e=>{
+    if(!_stageBgDrag)return;const d=_stageBgDrag;
+    stageBgAdj={...stageBgAdj,x:clamp(d.x+(e.clientX-d.sx)/d.w,-BG_SHIFT_MAX,BG_SHIFT_MAX),y:clamp(d.y+(e.clientY-d.sy)/d.h,-BG_SHIFT_MAX,BG_SHIFT_MAX)};
+    syncStageBg();
+  });
+  const end=()=>{if(!_stageBgDrag)return;_stageBgDrag=null;st.classList.remove('bgDragging');scheduleCompositePreview();};
+  st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);st.addEventListener('lostpointercapture',end);
+  st.addEventListener('wheel',e=>{
+    if(!st.classList.contains('bgMove'))return;
+    e.preventDefault();const r=st.getBoundingClientRect();
+    zoomStageBg(stageBgAdj.zoom*(e.deltaY<0?1.06:1/1.06),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+  },{passive:false});
+  document.addEventListener('keydown',e=>{
+    if(!stageBgMoving||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+    if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();setStageBgMoving(false);return;}
+    const step=e.shiftKey?.02:.004,d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+    if(!d)return;e.preventDefault();
+    setStageBgAdj({...stageBgAdj,x:stageBgAdj.x+d[0]*step,y:stageBgAdj.y+d[1]*step});
+  });
+})();
+// ---- 中間畫布的即時影子：和成品用同一個引擎、同一組設定，只是畫在縮小的畫布上 ----
+// Strict mode only (in hybrid the AI draws the shadows itself). Runs debounced and skips its own stale runs,
+// so dragging a product stays responsive.
+let _stageShadowTimer=0,_stageShadowRun=0;
+function stageShadowOn(){return promptMode==='strict'&&getProductElements().length>0&&getShadowSettings().opacity>0;}
+async function paintStageShadow(){
+  const canvas=document.getElementById('stageShadow'),stage=document.getElementById('stage');
+  if(!canvas||!stage)return;
+  const on=stageShadowOn();
+  stage.classList.toggle('showShadow',on);
+  if(!on){canvas.width=canvas.height=1;return;}
+  const run=++_stageShadowRun;
+  const snapshot=getLayoutSnapshot(),W=snapshot.canvas.width,H=snapshot.canvas.height;
+  const q=Math.min(1,700/Math.max(W,H)),cw=Math.round(W*q),ch=Math.round(H*q);
+  await Promise.all(snapshot.products.map(p=>SPShadow.prepare(p.src).catch(()=>{})));
+  if(run!==_stageShadowRun)return; // a newer run started while the contours were being analysed
+  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,cw,ch);
+  const s=getShadowSettings();
+  canvas.classList.toggle('multiply',SPShadow.needsBackdrop(s)); // 自動顏色：和畫布底下的背景相乘
+  snapshot.products.forEach(p=>{
+    const g=shadowGeometry(p);
+    SPShadow.paint(ctx,{x:g.x*q,y:g.y*q,w:g.w*q,h:g.h*q,rotation:g.rotation},shadowSettingsFor(s,p.shadowOwn),p.src);
+  });
+  syncShadowHandle();syncShadowColorSwatch();
+}
+function scheduleStageShadow(){
+  clearTimeout(_stageShadowTimer);
+  _stageShadowTimer=setTimeout(()=>paintStageShadow().catch(()=>{}),140);
+}
+// ---- 影子把手：在畫布上直接拖出影子的方向與長度 ----
+// The grip sits where the selected product's shadow ends. Dragging it writes the angle (where the shadow
+// falls) and the length; with 此商品影子單獨調 ticked it writes only that product's, otherwise everyone's.
+// Reach here mirrors the engine's own formula closely enough for the grip to sit on the shadow's tip.
+function shadowReachPreview(el,lengthPercent){
+  const stage=document.getElementById('stage'),r=stage?.getBoundingClientRect();
+  const h=(parseFloat(el.style.height)||20)/100*(r?.height||600);
+  return Math.max(12,h*.48)*clamp(lengthPercent/100,.05,1.2);
+}
+function shadowOwnChecked(){return document.getElementById('shadowOwn')?.checked===true;}
+function activeShadowValues(el){
+  const base=getShadowSettings(),own=productShadowOverride(el);
+  return {lightAngle:own?own.lightAngle:base.lightAngle,lengthPercent:own?own.lengthPercent:base.lengthPercent};
+}
+function syncShadowHandle(){
+  const box=document.getElementById('shadowHandle'),stage=document.getElementById('stage');
+  if(!box||!stage)return;
+  const el=active&&active.isConnected?active:null;
+  const on=promptMode==='strict'&&!!el&&stageShadowOn()&&!stageBgMoving;
+  box.classList.toggle('on',on);
+  if(!on)return;
+  const r=stage.getBoundingClientRect();
+  const left=(parseFloat(el.style.left)||0)/100*r.width,top=(parseFloat(el.style.top)||0)/100*r.height;
+  const w=(parseFloat(el.style.width)||20)/100*r.width,h=(parseFloat(el.style.height)||30)/100*r.height;
+  const foot={x:left+w/2,y:top+h};
+  const {lightAngle,lengthPercent}=activeShadowValues(el);
+  const v=shadowVectorFromAngle(lightAngle),reach=shadowReachPreview(el,lengthPercent);
+  box.style.left=foot.x+'px';box.style.top=foot.y+'px';
+  const line=box.querySelector('.line'),grip=box.querySelector('.grip'),lock=box.querySelector('.lock');
+  line.style.width=reach+'px';
+  line.style.transform='rotate('+(Math.atan2(v.y,v.x)*180/Math.PI)+'deg)';
+  grip.style.left=(v.x*reach)+'px';grip.style.top=(v.y*reach)+'px';
+  if(lock){
+    // Sits just beyond the grip, along the same line, so it never covers the product.
+    const free=!!productShadowOverride(el);
+    lock.style.left=(v.x*(reach+26))+'px';lock.style.top=(v.y*(reach+26))+'px';
+    lock.textContent=free?'🔓':'🔒';
+    lock.classList.toggle('free',free);
+    lock.setAttribute('aria-pressed',String(free));
+    lock.title=free?'已解鎖：只調這個商品的影子（點一下鎖回去，跟著全部）':'鎖住：拖曳會一起改全部商品的影子（點一下解鎖，只調這個）';
+  }
+}
+function syncShadowOwnUI(){
+  const check=document.getElementById('shadowOwn'),state=document.getElementById('shadowOwnState'),all=document.getElementById('shadowOwnApplyAll');
+  const el=active&&active.isConnected?active:null,own=productShadowOverride(el);
+  if(check){check.disabled=!el;check.checked=!!own;}
+  if(all)all.hidden=!own;
+  if(state)state.textContent=!el?'先在畫布上點一個商品':own?(el.dataset.ref||'此商品')+'：單獨調 '+Math.round(own.lightAngle)+'° · 長度 '+Math.round(own.lengthPercent)+'%':(el.dataset.ref||'此商品')+'：和全部一起（🔒）';
+  syncShadowHandle();syncShadowColorSwatch();syncKeyLightButtons();
+}
+let _lightPromptTimer=null;
+function scheduleLightPrompt(){clearTimeout(_lightPromptTimer);_lightPromptTimer=setTimeout(()=>genAll(),150);}
+(()=>{
+  const grip=document.querySelector('#shadowHandle .grip'),stage=document.getElementById('stage');
+  if(!grip||!stage)return;
+  let drag=null;
+  const apply=(angle,lengthPercent)=>{
+    const el=active;
+    if(shadowOwnChecked()&&el)setProductShadowOverride(el,{lightAngle:angle,lengthPercent});
+    else{
+      const sel=document.getElementById('keyLight');
+      // The three 主光源方向 presets only cover 0 / ±45; a dragged angle is kept as the global override.
+      globalShadowAngle=angle;
+      if(sel){
+        const near=Object.entries(KEY_LIGHT_ANGLE).reduce((a,b)=>Math.abs(b[1]-angle)<Math.abs(a[1]-angle)?b:a);
+        if(sel.value!==near[0]&&Math.abs(near[1]-angle)<12){sel.value=near[0];syncKeyLightButtons();}
+      }
+      const len=document.getElementById('shadowLength');
+      if(len){len.value=String(Math.round(lengthPercent));const o=document.querySelector('output[for="shadowLength"]');if(o)o.textContent=len.value;}
+      syncKeyLightButtons();
+      scheduleLightPrompt(); // 背景光的寫法跟著角度走，慢一拍重算就好
+      markUpdated();scheduleCompositePreview();scheduleStageShadow();
+    }
+    syncShadowOwnUI();
+  };
+  grip.addEventListener('pointerdown',e=>{
+    const el=active;if(!el)return;
+    e.preventDefault();e.stopPropagation();
+    const r=stage.getBoundingClientRect();
+    const left=(parseFloat(el.style.left)||0)/100*r.width,top=(parseFloat(el.style.top)||0)/100*r.height;
+    const w=(parseFloat(el.style.width)||20)/100*r.width,h=(parseFloat(el.style.height)||30)/100*r.height;
+    drag={foot:{x:r.left+left+w/2,y:r.top+top+h},el};
+    try{grip.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  grip.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.foot.x,dy=e.clientY-drag.foot.y,dist=Math.hypot(dx,dy);
+    if(dist<4)return;
+    const unit=shadowReachPreview(drag.el,100);
+    apply(shadowAngleFromVector(dx,dy),clamp(dist/unit*100,5,120));
+  });
+  const end=()=>{if(drag){drag=null;saveUserPositions();}};
+  grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);grip.addEventListener('lostpointercapture',end);
+  // The lock on the canvas and the checkbox in the panel are the same switch.
+  function setOwn(on){
+    const el=active;if(!el)return;
+    const v=activeShadowValues(el);
+    setProductShadowOverride(el,on?{lightAngle:v.lightAngle,lengthPercent:v.lengthPercent}:null);
+  }
+  document.getElementById('shadowOwn')?.addEventListener('change',e=>{
+    if(!active){e.target.checked=false;return;}
+    setOwn(e.target.checked);
+  });
+  document.querySelector('#shadowHandle .lock')?.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    setOwn(!productShadowOverride(active));
+  });
+  document.getElementById('shadowOwnApplyAll')?.addEventListener('click',()=>{
+    const own=productShadowOverride(active);if(!own)return;
+    getProductElements().forEach(p=>{if(p!==active)setProductShadowOverride(p,{...own});});
+    syncShadowOwnUI();
+  });
+  window.addEventListener('resize',syncShadowHandle);
+})();
 async function loadReturnedBackground(file){
   if(!file){alert('請使用圖片檔。從網頁拖曳的圖片請先存檔，或在圖片上按右鍵「複製圖片」後回到這裡按 Ctrl+V。');return;}
   if(!/^image\/(png|jpeg|webp)$/i.test(file.type)&&!/\.(png|jpe?g|webp)$/i.test(file.name||'')){alert('請使用 PNG、JPG 或 WEBP 背景圖。');return;}
   const url=URL.createObjectURL(file);
   try{
-    const img=await decodeAsset(url),snapshot=await readyLayout();
+    const img=await decodeAsset(url),snapshot=await readyLayout({allowEmpty:true});
     await renderLayout(snapshot,{background:img}); // validate before replacing previous background
     // Keep our own decoded copy so the background stays usable after the blob URL is revoked.
     const src=imagePNG(img),kept=await decodeAsset(src);
+    const padded=await buildStageBgImage(kept);
     returnedBackground=kept;returnedBackgroundSrc=src;
-    document.getElementById('downloadComposite').disabled=false;
+    if(stageBgUrl)URL.revokeObjectURL(stageBgUrl);
+    // A new background starts where the AI drew it; the previous one's shift / zoom doesn't carry over.
+    stageBgUrl=padded;stageBgHidden=false;stageBgMoving=false;stageBgAdj={x:0,y:0,zoom:1};_bgSample=null;syncStageBg();
+    syncCompositeDownload();
+    scheduleStageShadow();
     await previewReturnedBackground();
   }catch(err){alert(err.message);}
   finally{URL.revokeObjectURL(url);}
@@ -4169,11 +4945,17 @@ document.addEventListener('paste',e=>{
   e.preventDefault();
   if(promptMode==='hybrid')hyLoadSource(file);else loadReturnedBackground(file);
 });
-['shadowContact','shadowCast','shadowSoft'].forEach(id=>{
+['shadowContact','shadowCast','shadowSoft','shadowLength'].forEach(id=>{
   const el=document.getElementById(id);if(!el)return;
-  el.addEventListener('input',()=>{const o=document.querySelector('output[for="'+id+'"]');if(o)o.textContent=el.value;scheduleCompositePreview();});
+  el.addEventListener('input',()=>{const o=document.querySelector('output[for="'+id+'"]');if(o)o.textContent=el.value;scheduleCompositePreview();scheduleStageShadow();});
 });
-document.getElementById('keyLight')?.addEventListener('change',scheduleCompositePreview);
+['shadowColorAuto','shadowColor'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('input',()=>{
+    syncShadowColorSwatch();scheduleCompositePreview();scheduleStageShadow();
+  });
+});
+syncShadowColorSwatch();
+document.getElementById('keyLight')?.addEventListener('change',()=>{globalShadowAngle=null;scheduleCompositePreview();scheduleStageShadow();syncShadowOwnUI();});
 document.getElementById('refreshComposite')?.addEventListener('click',()=>previewReturnedBackground().catch(e=>alert(e.message)));
 document.getElementById('downloadComposite')?.addEventListener('click',async e=>{
   const btn=e.currentTarget,label=btn.textContent;
@@ -4183,8 +4965,13 @@ document.getElementById('downloadComposite')?.addEventListener('click',async e=>
     const snapshot=await readyLayout(),d=outputDims(fullQualitySize(snapshot),snapshot.canvas.width,snapshot.canvas.height);
     btn.disabled=true;btn.textContent='正在輸出 '+d.w+'×'+d.h+'…';
     await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0))); // let the label paint before encoding
-    const c=await renderLayout(snapshot,{background:returnedBackground,shadow:getShadowSettings(),size:d,asCanvas:true});
-    downloadBlob(await new Promise(r=>c.toBlob(r,'image/png')),'composite-'+snapshot.layoutId+'-'+d.w+'x'+d.h+'.png');
+    const c=await renderLayout(snapshot,{background:returnedBackground,bgAdjust:stageBgAdj,shadow:getShadowSettings(),size:d,asCanvas:true});
+    const base='composite-'+snapshot.layoutId+'-'+d.w+'x'+d.h;
+    downloadBlob(await new Promise(r=>c.toBlob(r,'image/png')),base+'.png');
+    // The editable state goes with it, under the same name, so this exact result can be reopened and changed
+    // later (排版、影子、背景的位置與縮放都在裡面；背景圖本身太大不放，留著原圖重貼即可).
+    if(document.getElementById('downloadStateWithPng')?.checked!==false)
+      downloadLayoutStateFile(base+'-編輯原始檔.json');
     await previewReturnedBackground();
   }catch(err){alert(err.message);}
   finally{btn.disabled=!returnedBackground;btn.textContent=label;}
@@ -4373,7 +5160,7 @@ async function hyAlign(snapshot,images,ai,cancelled=()=>false){
       const q=y*fw+x;if(fine.any[q])continue;
       const sx=Math.round(inv[0]*x+inv[1]*y+inv[2]),sy=Math.round(inv[3]*x+inv[4]*y+inv[5]);
       if(sx<0||sy<0||sx>=fw||sy>=fh||!v[sy*fw+sx])continue;
-      gc++;ghost[q]=1;
+      gc++;ghost[q]=i+1;
     }
     res.ghost=vc?gc/vc:0;
   }
@@ -4381,7 +5168,7 @@ async function hyAlign(snapshot,images,ai,cancelled=()=>false){
   // canvas edge that the AI picture no longer reaches.
   const I=hyInvert(G),a0=hyApply(I,fit.x,fit.y),a1=hyApply(I,fit.x+fit.w,fit.y+fit.h);
   const margin=Math.max(0,a0.x/W,a0.y/H,(W-a1.x)/W,(H-a1.y)/H);
-  return {layoutId:snapshot.layoutId,W,H,fit,G,cam,products,ghost:{mask:ghost,w:fine.w,h:fine.h},margin:margin<.0015?0:margin};
+  return {layoutId:snapshot.layoutId,W,H,fit,G,cam,products,ghost:{mask:ghost,w:fine.w,h:fine.h,any:fine.any},margin:margin<.0015?0:margin};
 }
 // The AI picture with the camera correction undone; a soft blurred copy fills any uncovered edge first.
 // Drawn in layout coordinates; `k` is the output scale (canvas filters work in output pixels, not transformed ones).
@@ -4393,6 +5180,69 @@ function hyDrawCorrected(ctx,a,ai,k=1){
   }
   const I=hyInvert(G);
   ctx.save();ctx.transform(I[0],I[3],I[1],I[4],I[2],I[5]);ctx.drawImage(ai,fit.x,fit.y,fit.w,fit.h);ctx.restore();
+}
+// 殘影清除. Where the AI drew a product outside its original silhouette (the ghost), the pasted original will not
+// cover it, so a second, offset copy of the product shows through. Before pasting, those pixels are replaced by the
+// surrounding scene: each ghost pixel takes the nearest clean scene pixel (chamfer propagation, so the fill extends
+// the floor / wall texture inwards), the patch is softened and its edge feathered into the untouched picture.
+// Products pasted in 'detail' mode keep the AI's own drawing of them, so their ghost is left alone.
+// Returns a canvas at the analysis' fine resolution (drawn stretched to the layout), or null when there is nothing to fill.
+function hyGhostFill(a,modes){
+  const g=a.ghost;if(!g||!g.mask)return null;
+  const key=modes.join(',');if(a.fill&&a.fill.key===key)return a.fill.canvas;
+  const {w,h,mask,any}=g,N=w*h,hole=new Uint8Array(N);let n=0;
+  for(let q=0;q<N;q++){const o=mask[q];if(o&&modes[o-1]!=='full')continue;if(o){hole[q]=1;n++;}}
+  let canvas=null;
+  if(n){
+    const r=Math.max(2,Math.round(Math.max(w,h)*.006));
+    const patch=hyDilate(hole,w,h,r); // a rim around the ghost goes too: the alignment is only ±1 px, and AI edges are soft
+    const invalid=new Uint8Array(N);for(let q=0;q<N;q++)invalid[q]=(patch[q]||any[q])?1:0;
+    // The corrected AI picture at this resolution.
+    const ac=hyCanvas(w,h),ag=ac.getContext('2d',{willReadFrequently:true});ag.imageSmoothingEnabled=true;ag.imageSmoothingQuality='high';
+    ag.setTransform(w/a.W,0,0,h/a.H,0,0);hyDrawCorrected(ag,a,hySource,w/a.W);
+    const src=ag.getImageData(0,0,w,h).data;
+    // Nearest valid pixel for every invalid one (3-4 chamfer carrying the source index).
+    const D=new Uint16Array(N),S=new Int32Array(N);
+    for(let q=0;q<N;q++){D[q]=invalid[q]?60000:0;S[q]=q;}
+    const relax=(i,j,c)=>{const v=D[j]+c;if(v<D[i]){D[i]=v;S[i]=S[j];}};
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x;if(!D[i])continue;
+      if(x>0)relax(i,i-1,3);
+      if(y>0){relax(i,i-w,3);if(x>0)relax(i,i-w-1,4);if(x<w-1)relax(i,i-w+1,4);}
+    }
+    for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){
+      const i=y*w+x;if(!D[i])continue;
+      if(x<w-1)relax(i,i+1,3);
+      if(y<h-1){relax(i,i+w,3);if(x<w-1)relax(i,i+w+1,4);if(x>0)relax(i,i+w-1,4);}
+    }
+    const F=new Float32Array(N*3);
+    for(let q=0;q<N;q++){const s4=S[q]*4;F[q*3]=src[s4];F[q*3+1]=src[s4+1];F[q*3+2]=src[s4+2];}
+    // Soften the patch (box blur, separable) so stretched single pixels do not read as streaks, then feather its edge.
+    const blur=(A,ch,rad)=>{
+      const T=new Float32Array(A.length),out=new Float32Array(A.length),d=2*rad+1;
+      for(let c=0;c<ch;c++){
+        for(let y=0;y<h;y++){let acc=0;const row=y*w;
+          for(let x=-rad;x<=rad;x++)acc+=A[(row+Math.min(w-1,Math.max(0,x)))*ch+c];
+          for(let x=0;x<w;x++){T[(row+x)*ch+c]=acc/d;acc+=A[(row+Math.min(w-1,x+rad+1))*ch+c]-A[(row+Math.max(0,x-rad))*ch+c];}
+        }
+        for(let x=0;x<w;x++){let acc=0;
+          for(let y=-rad;y<=rad;y++)acc+=T[(Math.min(h-1,Math.max(0,y))*w+x)*ch+c];
+          for(let y=0;y<h;y++){out[(y*w+x)*ch+c]=acc/d;acc+=T[(Math.min(h-1,y+rad+1)*w+x)*ch+c]-T[(Math.max(0,y-rad)*w+x)*ch+c];}
+        }
+      }
+      return out;
+    };
+    const Fb=blur(F,3,r),alpha=blur(Float32Array.from(hyDilate(patch,w,h,r)),1,r);
+    canvas=hyCanvas(w,h);
+    const cg=canvas.getContext('2d'),id=cg.createImageData(w,h),d=id.data;
+    for(let q=0;q<N;q++){
+      const av=alpha[q];if(av<=0||any[q])continue; // under a pasted original nothing is needed
+      d[q*4]=Fb[q*3];d[q*4+1]=Fb[q*3+1];d[q*4+2]=Fb[q*3+2];d[q*4+3]=Math.round(Math.min(1,av)*255);
+    }
+    cg.putImageData(id,0,0);
+  }
+  a.fill={key,canvas,pixels:n};
+  return canvas;
 }
 
 // ---- 混合模式：只保護文字與細節 ----
@@ -4515,8 +5365,9 @@ function hyDetailBlocked(a,i){
   if(a.detail&&!a.detail[i]?.det.blocks.length)return '沒有找到文字或細節';
   return '';
 }
-function hyPasteState(fp){return hyPaste[fp]||(hyPaste[fp]={mode:'full',off:[]});}
-function hyPasteMode(a,i){return a&&hyPaste[a.fps?.[i]]?.mode==='detail'&&!hyDetailBlocked(a,i)?'detail':'full';}
+// Default is 'detail' (只保護文字); 'full' is the fallback whenever detail pasting is blocked for that product.
+function hyPasteState(fp){return hyPaste[fp]||(hyPaste[fp]={mode:'detail',off:[]});}
+function hyPasteMode(a,i){return a&&(hyPaste[a.fps?.[i]]?.mode??'detail')==='detail'&&!hyDetailBlocked(a,i)?'detail':'full';}
 function hyAnyDetail(a=hyAnalysis){return !!a&&a.products.some((r,i)=>hyPasteMode(a,i)==='detail');}
 // Each block's own small correction (layout coordinates): AI-drawn packaging is often slightly warped, so one
 // transform for the whole product can leave single lines of text 1–3 px off. Gradient NCC, at the AI picture's
@@ -4691,7 +5542,7 @@ function hyIssues(a,snapshot){
     if(r.offset>L.pos[0])parts.push('偏'+hyDir(r.tx,r.ty)+' '+hyPct(r.offset));
     if(Math.abs(ds)>L.scale[0])parts.push((ds>0?'大了 ':'小了 ')+hyPct(ds));
     if(Math.abs(r.r)>L.rot[0])parts.push((r.r>0?'順時針':'逆時針')+'轉了 '+Math.round(Math.abs(r.r))+'°');
-    if(r.ghost>L.ghost[0])fx.push('商品外圍會露出 AI 畫的殘影');
+    if(r.ghost>L.ghost[0])fx.push('商品外圍有 AI 多畫的殘影：整個商品貼回會用周圍場景補掉（請看補的地方自不自然），只保護文字則保留 AI 畫的商品'); // the paste mode is chosen after this and can change
     if(r.offset>L.pos[0]||Math.abs(r.r)>L.rot[0]||ds<-L.scale[0])fx.push('影子可能沒對齊');
     let text=parts.length||fx.length
       ?(parts.length?'AI 圖裡的它'+parts.join('、')+'。':'')+(fx.length?fx.join('，')+'。':'')+(level===2?'建議重新生成。':'')
@@ -4721,6 +5572,7 @@ async function hyRenderView(view,snapshot,dims=null){
   if(view!=='ai'){
     const images=await Promise.all(snapshot.products.map(p=>decodeAsset(p.src)));
     const modes=snapshot.products.map((p,i)=>hyPasteMode(a,i));
+    const fill=hyGhostFill(a,modes);if(fill)ctx.drawImage(fill,0,0,a.W,a.H);
     snapshot.products.forEach((p,i)=>modes[i]==='detail'?hyPaintDetail(ctx,a,snapshot,images,modes,i,w/a.W):paintProduct(ctx,p,images[i]));
     if(view==='protect')hyDrawProtect(ctx,a,snapshot,images,modes);
   }
@@ -5068,15 +5920,149 @@ async function hyOpenDetailEditor(){
   });
   document.getElementById('hyCopyBase')?.addEventListener('click',e=>copyLayoutBaseImage(e.currentTarget));
   document.getElementById('hyDownloadBase')?.addEventListener('click',downloadLayoutBaseImage);
-  document.getElementById('hyOpenSlab')?.addEventListener('click',()=>window.open(SLAB_GENERATOR_URL,'_blank','noopener'));
+  document.getElementById('hyOpenSlab')?.addEventListener('click',()=>openSlabWithPrompt());
   document.getElementById('hyDownload')?.addEventListener('click',hyDownload);
   hyRenderPanel();
 })();
 
 document.getElementById('exportLayout').onclick=()=>exportLayoutPNG();   // guide image outdated, see the 'copy' handler
 const SLAB_GENERATOR_URL='https://design.shopee.io/creator/creative-generator';
-document.getElementById('openSlabGenerator').onclick=()=>window.open(SLAB_GENERATOR_URL, '_blank', 'noopener');
-document.getElementById('openSlabStrict')?.addEventListener('click',()=>window.open(SLAB_GENERATOR_URL,'_blank','noopener'));
+document.getElementById('openSlabGenerator').onclick=()=>openSlabWithPrompt();
+document.getElementById('openSlabStrict')?.addEventListener('click',()=>openSlabWithPrompt());
+
+/* === 串接 Shopee S.LAB / Creative Generator ===
+   S.LAB 把整組設定放在網址的 settings 參數裡（它自己的「Reuse settings」就是這樣做的）：
+     ?settings=<JSON 編碼兩次> ， JSON = {prompt, aspect_ratio, background, model, style...}
+   所以咒語和比例可以直接帶過去，不用再複製貼上。
+   model 刻意不帶，讓 S.LAB 汿用使用者上次選的模型。
+   參考圖無法走網址（reference_images 只吃 S.LAB 自己的圖），還是走剪貼簿。 */
+const SLAB_IMAGE_URL='https://design.shopee.io/slab/image/generator';
+const SLAB_URL_MAX=15000; // 實測 16k 的網址伺服器還吃得下，留點余裕
+const SLAB_RATIOS={'1/1':'1:1','9/16':'9:16'}; // S.LAB 沒有 21:9
+// S.LAB 的生成 API 必須有 model，沒帶會直接 400 Validation failed（畫面上就是「影像生成失敗」）。
+const SLAB_MODELS=[
+  ['gemini-2.5-flash-image','Gemini 2.5 Flash（Nano Banana）· 修圖最保細節'],
+  ['gemini-3.1-flash-image','Gemini 3.1 Flash（Nano Banana 2）'],
+  ['gemini-3-pro-image','Gemini 3 Pro（Nano Banana Pro）'],
+  ['dola-seedream-5-0-pro-260628','Seedream 5.0 Pro · 2K'],
+  ['gpt-image-2.5-sunburst','GPT Image 2.5 Sunburst'],
+  ['gpt-image-2.5-flare','GPT Image 2.5 Flare'],
+  ['gpt-image-2','GPT Image 2']
+];
+const SLAB_MODEL_KEY='slabModel_v1';
+function slabModel(){
+  const el=document.getElementById('slabModel');
+  const v=el&&el.value;
+  return SLAB_MODELS.some(m=>m[0]===v)?v:SLAB_MODELS[0][0];
+}
+(()=>{
+  const el=document.getElementById('slabModel');if(!el)return;
+  el.innerHTML=SLAB_MODELS.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('');
+  let saved=null;try{saved=localStorage.getItem(SLAB_MODEL_KEY);}catch(e){}
+  el.value=SLAB_MODELS.some(m=>m[0]===saved)?saved:SLAB_MODELS[0][0];
+  el.addEventListener('change',()=>{try{localStorage.setItem(SLAB_MODEL_KEY,el.value);}catch(e){}});
+})();
+const slabDock=document.getElementById('slabDock');
+function slabNeedsBase(){return promptMode==='hybrid'||promptMode==='ai';}
+function slabRatio(){return SLAB_RATIOS[selectedCanvasRatio]||'';}
+function buildSlabUrl(prompt){
+  const o={model:slabModel()};
+  if(prompt&&prompt.trim())o.prompt=prompt.trim();
+  const ar=slabRatio();if(ar)o.aspect_ratio=ar;
+  o.background='opaque';
+  const url=SLAB_IMAGE_URL+'?settings='+encodeURIComponent(encodeURIComponent(JSON.stringify(o)));
+  return url.length>SLAB_URL_MAX?null:url; // 太長就回頭走剪貼簿
+}
+function openSlabTab(url){window.open(url||SLAB_IMAGE_URL,'_blank','noopener');}
+// 舊的「開啟 SLAB」按鈕也順便把咒語帶過去
+function openSlabWithPrompt(){
+  if(getProductElements().length)genAll();
+  openSlabTab(buildSlabUrl(out.value));
+}
+function slabSetState(id,text,ok){
+  const el=slabDock?.querySelector('#'+id+' .slabState');
+  if(!el)return;
+  el.textContent=text;
+  el.classList.toggle('bad',ok===false);
+  el.style.color=ok?'':ok===false?'':'#ffb35c';
+}
+// 按鈕文字跟著模式：嚴格模式只送咒語，其他兩個模式連底圖一起
+function syncSlabSendLabel(){
+  const b=document.getElementById('sendToSlab');if(!b)return;
+  const t=slabNeedsBase()?'🚀 一鍵送到 S.LAB（咒語＋排版底圖）':'🚀 一鍵送到 S.LAB（咒語＋比例）';
+  b.dataset.label=t;if(!b.dataset.flashing)b.textContent=t;
+}
+function syncSlabDock(){
+  syncSlabSendLabel();
+  if(!slabDock)return;
+  const need=slabNeedsBase();
+  const withImg=document.getElementById('slabStepImage'),noImg=document.getElementById('slabStepNoImage');
+  if(withImg)withImg.hidden=!need;
+  if(noImg)noImg.hidden=need;
+  const note=document.getElementById('slabRatioNote');
+  if(note)note.textContent=slabRatio()?'已自動帶成 '+slabRatio():'S.LAB 沒有 '+selectedCanvasRatio.replace('/',':')+'，請在那邊自己選最接近的比例';
+}
+function showSlabDock(){
+  if(!slabDock)return;
+  syncSlabDock();
+  slabDock.classList.remove('hidden');
+  slabDock.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function flashSlabBtn(btn,text){
+  const label=btn.dataset.label||(btn.dataset.label=btn.textContent);
+  btn.dataset.flashing='1';btn.textContent=text;
+  setTimeout(()=>{delete btn.dataset.flashing;btn.textContent=btn.dataset.label||label;},2200);
+}
+// 剪貼簿失敗的原因用人話講
+function slabClipboardWhy(msg){
+  if(/unsupported/i.test(msg))return '這個瀏覽器不能直接複製圖片，改用「下載」再拖到 S.LAB';
+  if(/not focused/i.test(msg))return '這個分頁剛剛不在前景，切回來再按一次就好';
+  if(/denied|NotAllowed|permission/i.test(msg))return '瀏覽器沒開剪貼簿權限';
+  return msg||'複製被瀏覽器擋下';
+}
+async function copyBaseToClipboard(){
+  if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw new Error('unsupported');
+  await navigator.clipboard.write([new ClipboardItem({'image/png':layoutBaseBlob().then(r=>r.blob)})]);
+}
+document.getElementById('sendToSlab')?.addEventListener('click',async e=>{
+  const btn=e.currentTarget;
+  if(!getProductElements().length){alert('請先上傳商品。');return;}
+  genAll();
+  const url=buildSlabUrl(out.value);
+  let imgCopied=false,imgWhy='';
+  if(url){
+    // 咒語走網址，剪貼簿就留給排版底圖，一鍵就能排版底圖 Ctrl+V
+    if(slabNeedsBase()){try{await copyBaseToClipboard();imgCopied=true;}catch(err){imgWhy=err&&err.message||'';}}
+  }else{
+    try{await copyText(out.value);}catch(err){alert(err.message);}
+  }
+  openSlabTab(url);
+  showSlabDock();
+  slabSetState('slabStepPrompt',url?'✓ 已自動帶入，不用貼':'咒語太長，已放進剪貼簿，請 Ctrl+V',!!url);
+  const copyBtn=document.getElementById('slabCopyBase');
+  if(slabNeedsBase()){
+    if(imgCopied)slabSetState('slabStepImage','✓ 已在剪貼簿，到 S.LAB 按 Ctrl+V 就好',true);
+    else slabSetState('slabStepImage','✕ 還沒複製到（'+slabClipboardWhy(imgWhy)+'），按下面橘色按鈕再試一次',false);
+    if(copyBtn)copyBtn.classList.toggle('urgent',!imgCopied);
+  }
+  flashSlabBtn(btn,url?'✓ 已帶咒語開啟 S.LAB':'✓ 已複製咒語並開啟');
+});
+document.getElementById('slabReCopyPrompt')?.addEventListener('click',async e=>{
+  genAll();
+  try{await copyText(out.value);flashSlabBtn(e.currentTarget,'✓ 已複製');}catch(err){alert(err.message);}
+});
+document.getElementById('slabCopyBase')?.addEventListener('click',async e=>{
+  const btn=e.currentTarget;
+  try{await copyBaseToClipboard();btn.classList.remove('urgent');flashSlabBtn(btn,'✓ 已複製，到 S.LAB 按 Ctrl+V');slabSetState('slabStepImage','✓ 已在剪貼簿，到 S.LAB 按 Ctrl+V 就好',true);}
+  catch(err){
+    if(!getProductElements().length){alert('請先上傳商品並完成排版。');return;}
+    alert('這個瀏覽器無法直接複製圖片，請改用「下載」再拖到 S.LAB。');
+  }
+});
+document.getElementById('slabDownloadBase')?.addEventListener('click',()=>downloadLayoutBaseImage());
+document.getElementById('slabDockOpen')?.addEventListener('click',()=>openSlabWithPrompt());
+document.getElementById('slabDockClose')?.addEventListener('click',()=>slabDock?.classList.add('hidden'));
+syncSlabSendLabel();
 
 let selectedCanvasRatio='1/1';
 
@@ -5227,15 +6213,19 @@ function getLayoutState(){
     category:p.dataset.category||'',featured:p.dataset.featured==='1',classInfo:readProductClass(p),
     hero:p.classList.contains('hero'),rearmost:p.classList.contains('rearmost'),
     rotation:parseFloat(p.dataset.rotation)||0,defaultRotation:parseFloat(p.dataset.defaultRotation)||0,
-    style:{left:p.style.left,top:p.style.top,width:p.style.width,height:p.style.height},imgSrc:p.querySelector('img')?.src||''
+    style:{left:p.style.left,top:p.style.top,width:p.style.width,height:p.style.height},imgSrc:p.querySelector('img')?.src||'',
+    shadowOwn:productShadowOverride(p)
   }));
   const styleImg=document.getElementById('styleRefPreviewImg');
   const styleRefData=location.hash==='#2'&&styleRefFile&&styleImg?.complete&&styleImg.naturalWidth?imagePNG(styleImg):'';
   return {version:'2.0',savedAt:new Date().toISOString(),selectedCanvasRatio,selectedScene,selectedPurpose,
     sceneKey:(scenes[selectedScene]||scenes[0])[0],sceneColor,scenePodium,purposeKey:(purposes[selectedPurpose]||purposes[0])[0],
     customScene:customScene.value,customPurpose:customPurpose.value,lens:lens.value,angle:angle.value,lock:lock.value,
-    lights:lights.map(l=>l[3]),keyLight:keyLightValue(),
-    shadow:Object.fromEntries(SHADOW_SLIDERS.map(([k,id])=>[k,Number(document.getElementById(id)?.value)||0])),
+    lights:lights.map(l=>l[3]),keyLight:keyLightValue(),backgroundAdjust:{...stageBgAdj},
+    shadow:{...Object.fromEntries(SHADOW_SLIDERS.map(([k,id])=>[k,Number(document.getElementById(id)?.value)||0])),
+      colorAuto:document.getElementById('shadowColorAuto')?.checked!==false,
+      color:document.getElementById('shadowColor')?.value||'#603722',
+      angle:globalShadowAngle},
     posesStraightened,products,
     canvasPositions:[...canvasPositions].map(([key,map])=>[key,[...map]]),
     styleRefText:location.hash==='#2'?document.getElementById('styleRefTextArea')?.value||'':'',styleRefData};
@@ -5286,9 +6276,22 @@ async function restoreLayoutState(data){
   if(data.shadow&&typeof data.shadow==='object')SHADOW_SLIDERS.forEach(([k,id])=>{
     const v=Number(data.shadow[k]),el=document.getElementById(id);
     if(!el||!Number.isFinite(v))return;
-    el.value=String(clamp(Math.round(v),0,100));
+    // Each slider has its own range (影子長度 is 5–120, not 0–100).
+    el.value=String(clamp(Math.round(v),Number(el.min)||0,Number(el.max)||100));
     const o=document.querySelector('output[for="'+id+'"]');if(o)o.textContent=el.value;
   });
+  if(data.shadow&&typeof data.shadow==='object'){
+    const auto=document.getElementById('shadowColorAuto'),picker=document.getElementById('shadowColor');
+    if(auto&&typeof data.shadow.colorAuto==='boolean')auto.checked=data.shadow.colorAuto;
+    if(picker&&/^#[\da-fA-F]{6}$/.test(data.shadow.color||''))picker.value=data.shadow.color;
+    if(picker)picker.disabled=auto?auto.checked:true;
+    globalShadowAngle=Number.isFinite(data.shadow.angle)?clamp(data.shadow.angle,-180,180):null;
+    syncKeyLightButtons();
+  }
+  if(data.backgroundAdjust&&typeof data.backgroundAdjust==='object'){
+    const a=data.backgroundAdjust;
+    stageBgAdj={x:clamp(Number(a.x)||0,-BG_SHIFT_MAX,BG_SHIFT_MAX),y:clamp(Number(a.y)||0,-BG_SHIFT_MAX,BG_SHIFT_MAX),zoom:clamp(Number(a.zoom)||1,1,BG_ZOOM_MAX)};
+  }
   data.products.forEach((item,idx)=>{
     const box=document.createElement('div');box.className='product trimmed'+(item.hero?' hero':'')+(item.rearmost?' rearmost':'');
     box.dataset.id='p'+idx;box.dataset.name=item.name||'Product '+(idx+1);box.dataset.filename=item.filename||box.dataset.name;
@@ -5304,6 +6307,11 @@ async function restoreLayoutState(data){
       writeProductClass(box,{...smartRecord(smartInfoFromFileName(item.filename||item.name),item.category),source:'manual'});
     }else writeProductClass(box,smartRecord(smartInfoFromFileName(item.filename||item.name)));
     if(item.featured===true)box.dataset.featured='1';
+    if(item.shadowOwn&&typeof item.shadowOwn==='object'&&Number.isFinite(item.shadowOwn.lightAngle)){
+      box.dataset.shadowOwn='1';
+      box.dataset.shadowAngle=String(clamp(item.shadowOwn.lightAngle,-180,180));
+      box.dataset.shadowLength=String(clamp(Number(item.shadowOwn.lengthPercent)||40,5,120));
+    }
     for(const k of ['left','top','width','height'])box.style[k]=parseFloat(item.style[k])+'%';
     setProductRotation(box,Number(item.rotation)||0);box.dataset.defaultRotation=Number(item.defaultRotation)||0;
     const img=decoded[idx];box.appendChild(img);box.dataset.ratio=img.naturalWidth/img.naturalHeight;
@@ -5780,11 +6788,11 @@ setTimeout(()=>{
     window._skipToStep2 = false;
     await handleFiles(files);
     if(skipToStep2 && stagedFiles.length > 0){
-      // Skip step 1; go straight to the category step (auto-detected, every pick optional)
       rankOrder = null;
-      modal.classList.add('show');
-      if(stagedFiles.length > MAX_APPLY){ renderPreviewGrid(); updateLimitWarn(); showStep(1); }
-      else showStep('cat');
+      if(stagedFiles.length > MAX_APPLY){ modal.classList.add('show'); renderPreviewGrid(); updateLimitWarn(); showStep(1); }
+      // Otherwise no modal at all: the products go straight onto the canvas, arranged by 智慧擺品 with the
+      // auto-detected categories. Categories can still be changed in the product list (then 智慧擺品 again).
+      else applyWithOrder(stagedFiles.slice(0, MAX_APPLY), true, {smart:true});
     }
   });
 
