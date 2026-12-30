@@ -1,0 +1,15 @@
+TASK: An ILLUSTRATED BACKGROUND, drawn and not photographed, for a product advertisement, with nothing standing in the middle. Picture the finished ad with the products lifted out: what remains is the place itself — its ground, what is behind it, and its light. The products are added afterwards by software, so draw none of them and nothing that stands in for them.
+
+FORMAT: 1200 x 1200 px, aspect ratio 1:1. The scene fills the whole frame edge to edge — no borders, frames or letterboxing.
+
+SCENE: Create this setting: "The bushes have flowers on them. The flowers are pink and white. There is a branch with leaves on the right side. There are a few clouds in the sky. The sky is yellow. Main colours: cream beige (#fef7c2) in the upper part, cream beige (#fdf8c8) and green (#5baf56) in the middle part, light green (#a9e180) and light olive green (#c2e88a) in the lower part. Overall the scene is bright, brightest at the upper left and darkest at the right." Draw the whole background as an illustration, the way a hand-made digital drawing looks: clean simplified shapes, visible drawn edges and simple flat shading. It is not a photograph and not a 3D render. Keep the same kind of place, main elements, materials, colours and light. Do not move it indoors or outdoors, and do not add walls, windows, doors or furniture it does not mention. This describes the background only; it never changes the products or the framing.
+Decoration: Use only the kinds of accents the SCENE description mentions. Use layered background texture and several small accents only where existing empty space permits. No minimum prop count. If crowded, reduce or omit accents; never enlarge the scene or shrink products.
+View: eye level, looking straight ahead.
+Lighting: soft key light from above and slightly in front, with smooth, natural falloff across the whole scene.
+VARIATION: stay as close as possible to the described place, main elements, materials, colours, light and mood, and extend them naturally to fill the frame. Make it a new scene in the same style: choose a fresh arrangement of the background elements instead of one fixed composition.
+
+KEEP THE MIDDLE OPEN: the products will later stand in the area from 27% to 73% of the width and 31% to 69% of the height (measured from the top-left), resting on the floor at about 69% of the height. In that area show only the same ground and background that surround it — same colour, texture and light, nothing added. Place any decorations near the edges and corners of the frame, outside that area.
+
+GROUND: the ground or surface of the scene runs from the bottom edge of the picture back past the 69% line. Behind it the setting described in SCENE continues into the distance.
+
+DO NOT DRAW: any product, bottle, jar, box, device or package; people or hands; text, logos, labels or watermarks. Nothing that marks the empty area: no blank board, panel, card, poster, sign, screen, picture frame, canvas, backdrop stand, paper roll with visible edges, plinth, pedestal, podium, platform, step, outline or rectangle. No shadows shaped like products.

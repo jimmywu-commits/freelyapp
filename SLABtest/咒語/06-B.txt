@@ -1,0 +1,15 @@
+TASK: A photographic BACKGROUND for a product advertisement, with nothing standing in the middle. Picture the finished ad photo with the products lifted out: what remains is the place itself — its ground, what is behind it, and its light. The products are added afterwards by software, so draw none of them and nothing that stands in for them.
+
+FORMAT: 1200 x 1200 px, aspect ratio 1:1. The scene fills the whole frame edge to edge — no borders, frames or letterboxing.
+
+SCENE: Recreate the setting of the attached reference picture: "A near black curtain with soft vertical folds hanging behind. Main colours: near black (#080909) and dark grey (#16181a) in the upper part, near black (#0d0b09) and dark brown (#2f2118) in the middle part, near black (#070604) and dark brown (#36281c) in the lower part. Overall the scene is dark, evenly lit." Keep the same kind of place, main elements, materials, colours and light. Do not move it indoors or outdoors, and do not add walls, windows, doors or furniture it does not mention. This describes the background only; it never changes the products or the framing.
+Decoration: Use only the kinds of accents visible in the attached picture. Use layered background texture and several small accents only where existing empty space permits. No minimum prop count. If crowded, reduce or omit accents; never enlarge the scene or shrink products.
+Camera: 85mm lens, eye level, looking straight ahead.
+Lighting: soft key light from above and slightly in front, with smooth, natural falloff across the whole scene. The far background is gently out of focus.
+REFERENCE IMAGE: the attached picture shows the setting to recreate. Match its place, main elements, materials, colours, light and mood as closely as possible, and extend it naturally to fill the frame. Do not copy any lettering, logo, product or person from it. Soft, smooth patches in it are places where products and lettering were removed: continue the surrounding scene there in full detail, and put nothing in their place.
+
+SURFACE: A near black table stands in the middle. Its flat top surface is at about 69% of the image height and spans about 21%–79% of the width (measured from the top-left); the products will be placed standing on it later, so keep that top surface plain, empty and evenly lit. Above the surface, the area from 27% to 73% of the width and 31% to 69% of the height stays open backdrop. Place decorations only near the edges and corners of the frame, never on the surface.
+
+GROUND: the surface stands on the ground of the scene, which runs to the bottom edge of the picture. Behind it the setting described in SCENE continues into the distance.
+
+DO NOT DRAW: any product, bottle, jar, box, device or package; people or hands; text, logos, labels or watermarks. Nothing that marks the empty area: no blank board, panel, card, poster, sign, screen, picture frame, canvas, backdrop stand, paper roll with visible edges, outline or rectangle. No shadows shaped like products.
