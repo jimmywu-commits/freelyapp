@@ -2406,8 +2406,8 @@ function getSceneText(){
     const {kept}=analyzeCustomNotes(customScene.value);
     // 沒有附圖時不能提到「參考圖」，不然 AI 會去找一張不存在的圖
     if(kept.length)return (styleAttachOn()?'Recreate the setting of the attached reference picture: ':'Create this setting: ')+JSON.stringify(kept.join('. ')+'.')+
-      (styleArtOn()?' Draw the whole background as an illustration, the way a hand-made digital drawing looks: clean simplified shapes, visible drawn edges and simple flat shading. It is not a photograph and not a 3D render.':'')+
-      ' Keep the same kind of place, main elements, materials, colours and light. Do not move it indoors or outdoors, and do not add walls, windows, doors or furniture it does not mention. This describes the background only; it never changes the products or the framing.';
+      (styleArtOn()?' '+styleArtText():'')+
+      ' Keep the same kind of place, main elements, materials, colours and light. Paint the listed colours as strong and clear as listed, not greyed down or washed out. Do not move it indoors or outdoors, and do not add walls, windows, doors or furniture it does not mention. This describes the background only; it never changes the products or the framing.';
   }
   const base=scene[2]==='custom' ? (scopedNotes(customScene.value,'Custom background notes')||'Neutral studio background.') : scene[2];
   // 配色: the same composition in another colour, instead of a separate style per colour.
@@ -2417,23 +2417,33 @@ function getSceneText(){
 function getPurposeText(){
   const purpose=purposes[selectedPurpose]||purposes[0];
   // 有參考圖時：裝飾只用參考圖裡有的種類，避免 AI 自己加花瓶、石頭
-  return (styleSceneSelected()&&purpose[2]!=='custom'?'Use only the kinds of accents '+(styleAttachOn()?'visible in the attached picture. ':'the SCENE description mentions. '):'')+(purpose[2]==='custom' ? scopedNotes(customPurpose.value,'Custom decoration notes')||'Restrained decoration in existing empty space only.' : purpose[2]);
+  return (styleSceneSelected()&&purpose[2]!=='custom'?'Use only the kinds of accents '+(styleAttachOn()?'visible in the attached picture. ':'the SCENE description mentions. ')+'Add no ornamental flourishes, scrollwork, filigree, swirls, sparkles or other corner ornaments that are not '+(styleAttachOn()?'visible there. ':'mentioned there. '):'')+(purpose[2]==='custom' ? scopedNotes(customPurpose.value,'Custom decoration notes')||'Restrained decoration in existing empty space only.' : purpose[2]);
 }
 // 參考圖的兩種流程。scene：純背景，照整個場景描述。product：圖裡有商品，先去掉商品和文案 (clean)，再描述剩下的場景；
 // 找商品的模型載入失敗時 clean 是 false，退回原本「遮掉最大主體、只借色調」的做法。plate：去掉商品和文案後的底圖。
 // attach：要不要附底圖，只有「有商品」用得到，預設要附。art：參考圖是插畫，背景也要畫成插畫。
-let styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false};
+let styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false,artLines:false,artFlat:false,close:false};
 function styleSceneActive(){
   return location.hash==='#2'&&(styleRefMode.kind==='scene'||styleRefMode.clean)&&!!(styleRefFile||document.getElementById('styleRefTextArea')?.value.trim());
 }
 function styleSceneSelected(){return styleSceneActive()&&(scenes[selectedScene]||scenes[0])[2]==='custom';}
 // 展台選「依風格」時，沿用參考圖裡的檯面
-function styleSurfaceText(){return styleSceneSelected()&&scenePodium==='auto'?styleRefMode.surface:'';}
+function styleSurfaceText(){return styleSceneSelected()&&scenePodium==='auto'?styleCloseText(styleRefMode.surface):'';}
+// 近景：參考圖的桌面被畫面下緣切掉，看不到桌腳和地板。這時不能寫「桌子立在地面上」，不然 AI 會畫成遠景的整張桌子
+function styleCloseOn(){return styleSceneSelected()&&scenePodium==='auto'&&!!styleRefMode.surface&&!!styleRefMode.close;}
+function styleCloseText(text){return styleRefMode.close?text.replace(/\b(table|counter)\b/,'$1 top'):text;}
 // 兩種出口：有商品的參考圖附上去掉商品的底圖，還原原本的場景；純背景不附圖，附了會生成幾乎一樣的圖，只用咒語畫相似的新場景。
 // 只有嚴格模式可以附底圖；其他模式只能附排版底圖，多附圖會讓 AI 重新構圖
 function stylePlateReady(){return styleSceneSelected()&&styleRefMode.kind==='product'&&styleRefMode.clean&&!!styleRefMode.plate&&!!styleRefFile;}
 function styleAttachOn(){return stylePlateReady()&&styleRefMode.attach&&promptMode==='strict';}
 function styleArtOn(){return styleSceneSelected()&&!!styleRefMode.art;}
+// 插畫的畫法照參考圖量到的寫：有沒有描邊、平塗還是漸層。寫死的話，AI 會畫成另一種插畫
+function styleArtText(){
+  return 'Draw the whole background as a polished digital illustration made of clean, simplified shapes. '+
+    (styleRefMode.artLines?'Shapes have clean dark outlines. ':'It is lineless art: shapes are separated only by colour against colour, with no black or dark contour lines, no ink strokes and no sketch marks anywhere. ')+
+    (styleRefMode.artFlat?'Fill shapes with flat, even colour, without gradients. ':'Fill shapes, sky and ground with smooth colour gradients and a gentle glow that give soft volume, not with single flat colours. ')+
+    'It is not a photograph and not a 3D render.';
+}
 function getStyleRefText(){
   if(location.hash!=='#2') return '';
   if(styleSceneSelected()){
@@ -3626,31 +3636,38 @@ function productZone(snapshot){
 // 展台 in the AI-mode prompt: the podium is built to where the products already stand, never the reverse.
 function podiumAiText(many,them,it){
   const p=effectivePodium(),podText=PODIUM_TEXT[p]||styleSurfaceText();if(!podText)return '';
+  if(!PODIUM_TEXT[p]&&styleCloseOn())return ' '+them.charAt(0).toUpperCase()+them.slice(1)+' '+(many?'stand':'stands')+' on '+podText+', seen close up: it is wider than the picture and runs out of its left, right and bottom edges, so no table edge in front, no legs and no floor are visible. The table top is bare, with no tablecloth. The table top comes to '+them+' exactly where '+(many?'they already stand':'it already stands')+' — never move, lift, shrink or tilt '+it+' to fit it.';
   return ' Put '+podText+' under '+them+': its flat top surface is exactly where '+(many?'the products already stand':'the product already stands')+
     ', a little wider than '+(many?'the group':'the product')+'. Build the podium to fit '+them+' — never move, lift, shrink or tilt '+it+' to fit the podium.'+
     (many&&p==='steps'?' If the products stand at different heights, give the podium one level for each height.':'');
 }
 function genBackgroundPrompt(snapshot=getLayoutSnapshot()){
   if(!snapshot.products.length)return '請先上傳商品並在中間編輯器完成排版，再複製背景咒語。';
-  const z=productZone(snapshot),wallLine=Math.max(z.top,z.bottom-8),pod=effectivePodium(),refScene=styleSceneSelected(),podText=PODIUM_TEXT[pod]||styleSurfaceText(),hasPodium=!!podText;
+  const z=productZone(snapshot),wallLine=Math.max(z.top,z.bottom-8),pod=effectivePodium(),refScene=styleSceneSelected(),podText=PODIUM_TEXT[pod]||styleSurfaceText(),hasPodium=!!podText,close=!PODIUM_TEXT[pod]&&styleCloseOn(),
+    margin=refScene?'the left and right sides':'the edges and corners'; // 有參考圖時不提角落，不然 AI 會在四角加花紋
   const view={
     'front-facing eye-level composition':'eye level, looking straight ahead',
     'slightly low angle hero composition':'slightly below eye level',
     'slightly top-down product composition':'slightly above, looking a little down'
   }[angle.value]||'eye level';
+  const shot=close?'close framing, '+(view.startsWith('eye level')?'camera a little above the table top, looking slightly down':view):view;
   const on=key=>lights.some(l=>l[0]===key&&l[3]);
   return [
     'TASK: '+(styleArtOn()?'An ILLUSTRATED BACKGROUND, drawn and not photographed,':'A photographic BACKGROUND')+' for a product advertisement, with nothing standing in the middle. Picture the finished ad'+(styleArtOn()?'':' photo')+' with the products lifted out: what remains is '+(refScene?'the place itself — its ground, what is behind it, and its light':'the set itself — its floor, its back wall and its light')+'. The products are added afterwards by software, so draw none of them and nothing that stands in for them.',
     'FORMAT: '+snapshot.canvas.width+' x '+snapshot.canvas.height+' px, aspect ratio '+snapshot.canvas.aspectRatio+'. The scene fills the whole frame edge to edge — no borders, frames or letterboxing.',
     ['SCENE: '+getSceneText(),
      'Decoration: '+getPurposeText(),
-     styleArtOn()?'View: '+view+'.':'Camera: '+lens.value+', '+view+'.',
+     styleArtOn()?'View: '+shot+'.':'Camera: '+lens.value+', '+shot+'.',
      'Lighting: soft key light '+keyLightText()+', with smooth, natural falloff across the whole scene.'+(on('dof')&&!styleArtOn()?' The far background is gently out of focus.':''),
      getStyleRefText()].filter(Boolean).join('\n'),
-    hasPodium
-      ? (PODIUM_TEXT[pod]?'PODIUM: ':'SURFACE: ')+podText.replace(/^a/,'A')+(!PODIUM_TEXT[pod]&&podText.includes(',')?',':'')+' stands in the middle. Its flat top surface is at about '+z.bottom+'% of the image height and spans about '+Math.max(0,z.left-6)+'%–'+Math.min(100,z.right+6)+'% of the width (measured from the top-left); the products will be placed standing on it later, so keep that top surface plain, empty and evenly lit. Above the '+(PODIUM_TEXT[pod]?'podium':'surface')+', the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height stays open backdrop. Place decorations only near the edges and corners of the frame, never on the '+(PODIUM_TEXT[pod]?'podium':'surface')+'.'
-      : 'KEEP THE MIDDLE OPEN: the products will later stand in the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height (measured from the top-left), resting on the floor at about '+z.bottom+'% of the height. In that area show only the same '+(refScene?'ground and background':'floor and back wall')+' that surround it — same colour, texture and light, nothing added. Place any decorations near the edges and corners of the frame, outside that area.',
-    refScene
+    close
+      ? 'SURFACE: '+podText.replace(/^a/,'A')+(podText.includes(',')?',':'')+' fills the foreground, seen close up. Its far edge crosses the picture at about '+Math.max(z.top,z.bottom-12)+'% of the image height (measured from the top)'+(/\bround\b/.test(podText)?' as one wide, gentle curve, highest in the middle and leaving the picture at the left and right edges at about '+Math.min(96,z.bottom+3)+'%':'')+'. The table top is much wider than the picture: it runs out of the left, right and bottom edges, so its full outline, its front edge and its sides are never visible. It is a bare, smooth table top, with no tablecloth and no draped fabric. The products will be placed standing on it later at about '+z.bottom+'% of the height, so keep the middle of the table top plain, empty and evenly lit. Above the table top, the area from '+z.left+'% to '+z.right+'% of the width stays open background. Place decorations only near '+margin+' of the frame.'
+      : hasPodium
+      ? (PODIUM_TEXT[pod]?'PODIUM: ':'SURFACE: ')+podText.replace(/^a/,'A')+(!PODIUM_TEXT[pod]&&podText.includes(',')?',':'')+' stands in the middle. Its flat top surface is at about '+z.bottom+'% of the image height and spans about '+Math.max(0,z.left-6)+'%–'+Math.min(100,z.right+6)+'% of the width (measured from the top-left); the products will be placed standing on it later, so keep that top surface plain, empty and evenly lit. Above the '+(PODIUM_TEXT[pod]?'podium':'surface')+', the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height stays open backdrop. Place decorations only near '+margin+' of the frame, never on the '+(PODIUM_TEXT[pod]?'podium':'surface')+'.'
+      : 'KEEP THE MIDDLE OPEN: the products will later stand in the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height (measured from the top-left), resting on the floor at about '+z.bottom+'% of the height. In that area show only the same '+(refScene?'ground and background':'floor and back wall')+' that surround it — same colour, texture and light, nothing added. Place any decorations near '+margin+' of the frame, outside that area.',
+    close
+      ? 'BEHIND THE TABLE TOP: no floor, no table legs and no space in front of the table are visible. The setting described in SCENE begins right behind the far edge and is seen close, so its main elements are large and reach across the frame.'+(/\b(sky|clouds?|horizon)\b/i.test(getSceneText().replace(/sky blue/gi,''))?'':' There is no open sky: that setting fills the picture right up to the top edge.')
+      : refScene
       ? 'GROUND: '+(hasPodium?'the surface stands on the ground of the scene, which runs to the bottom edge of the picture':'the ground or surface of the scene runs from the bottom edge of the picture back past the '+z.bottom+'% line')+'. Behind it the setting described in SCENE continues into the distance.'
       : hasPodium
       ? 'FLOOR: the podium stands on the floor of the scene, which runs to the bottom edge of the picture; any back wall meets the floor behind the podium.'
@@ -3975,11 +3992,12 @@ const CAPTIONER_WORKER_SRC = [
   "// 刪掉談「圖片本身」、猜測和文字的句子，只留下場景裡看得到的東西。",
   "function cleanSceneCaption(text){",
   "  const t = text",
+  "    .replace(/\\bThere (?:There )+/g, 'There ').replace(/\\bThere (?=\\w+ (?:is|are) )(?!is|are|was|were|appears?|seems?)/g, 'The ')", // 模型偶爾把 The 寫成 There
   "    .replace(/\\b(?:in|at|on|through) the (?:center|middle) of (?:the |this )?(?:image|picture|photo|frame)\\b/gi, 'in the middle')",
   "    .replace(/\\s*\\b(?:in|of|on) (?:the|this) (?:image|picture|photo)\\b/gi, '')",
   "    .replace(/\\bcenter\\b/gi, 'middle')",
-  "    .replace(/(^|[.!?]\\s+)(?:the image (?:is|shows)|this is|it is)\\s+(?:an? )?(?:(?:simple|cartoonish|animated|blurry|horizontal|graphic|,)\\s*)*(?:image|picture|graphic(?: design)?|photo) (?:of|with) /gi, '$1')",
-  "    .replace(/(^|[.!?]\\s+)an? (?:(?:simple|cartoonish|animated|blurry|graphic|,)\\s*)*(?:image|picture|graphic design|photo) of /gi, '$1');",
+  "    .replace(/(^|[.!?]\\s+)(?:the image (?:is|shows)|this is|it is)\\s+(?:an? )?(?:(?:simple|cartoonish|cartoon|animated|blurry|horizontal|graphic|,)\\s*)*(?:image|picture|graphic(?: design)?|photo) (?:of|with) /gi, '$1')",
+  "    .replace(/(^|[.!?]\\s+)an? (?:(?:simple|cartoonish|cartoon|animated|blurry|graphic|,)\\s*)*(?:image|picture|graphic design|photo) of /gi, '$1');",
   "  const seen = new Set(), kept = [];",
   "  for(const raw of t.split(/(?<=[.!?])\\s+/)){",
   "    const s = raw.trim(), key = s.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();",
@@ -4000,6 +4018,7 @@ const CAPTIONER_WORKER_SRC = [
   "  let h = max === R ? ((G - B) / d) % 6 : max === G ? (B - R) / d + 2 : (R - G) / d + 4;",
   "  h = (h * 60 + 360) % 360;",
   "  if(h >= 12 && h < 48 && l < 0.62 && s < 0.62) return l < 0.3 ? 'dark brown' : l < 0.48 ? 'warm brown' : 'light wood brown';",
+  "  if(h >= 48 && h < 66 && l > 0.78 && s > 0.8) return 'pale yellow'; // 鮮明的淡黃不是米色",
   "  if(h >= 20 && h < 60 && l > 0.78) return 'cream beige';",
   "  const hue = h < 12 || h >= 345 ? 'red' : h < 40 ? 'orange' : h < 48 ? 'golden yellow' : h < 66 ? 'yellow' : h < 90 ? 'olive green' :",
   "    h < 155 ? 'green' : h < 188 ? 'teal' : h < 205 ? 'sky blue' : h < 250 ? 'blue' : h < 290 ? 'purple' : 'pink';",
@@ -4020,6 +4039,42 @@ const CAPTIONER_WORKER_SRC = [
   "    .map(([name, v]) => name + ' (' + hex([v[1] / v[0], v[2] / v[0], v[3] / v[0]]) + ')');",
   "}",
   "// 顏色和明暗直接從像素量，不靠模型猜",
+  "// 橫幅背景常有一側褪成單一淺色（留給文案用），那裡不是場景的顏色。回傳左右各有幾欄要略過，每側最多 45%",
+  "function fadedSides(px, W, H, skip){",
+  "  const side = (dir) => {",
+  "    const at = (k) => dir > 0 ? k : W - 1 - k, column = (x) => { const v = []; for(let y = 0; y < H; y++) if(!(skip && skip[y * W + x])) v.push([0, 1, 2].map((k) => px[(y * W + x) * 4 + k])); return v; };",
+  "    const first = column(at(0)); if(first.length < H * 0.8) return 0;",
+  "    const base = [0, 1, 2].map((k) => first.reduce((a, c) => a + c[k], 0) / first.length), far = (c) => Math.max(...c.map((v, k) => Math.abs(v - base[k])));",
+  "    if(first.some((c) => far(c) > 10)) return 0;",
+  "    let n = 0; while(n < W * 0.45){ const c = column(at(n)); if(c.filter((v) => far(v) > 24).length > c.length * 0.25) break; n++; }",
+  "    return n < W * 0.04 ? 0 : Math.min(Math.round(W * 0.45), n + Math.round(W * 0.06)); // 再往內一點，略過半透明的過渡",
+  "  };",
+  "  return [side(1), side(-1)];",
+  "}",
+  "// 畫面裡最鮮明的顏色。平均色會被淺色沖淡，所以另外列出來。至少佔 3%，而且要比已經列出的顏色鮮明",
+  "function vividColours(px, W, H, skip, listed){",
+  "  const chroma = (c) => Math.max(...c) - Math.min(...c), bins = new Map();",
+  "  // 同名的顏色已經列過時，要鮮明很多才再列一次",
+  "  const known = (name) => Math.max(0, ...[...listed.matchAll(/([a-z][a-z -]*) \\(#(..)(..)(..)\\)/g)].filter((m) => m[1].replace(/^(?:and|in the \\w+ part) /, '') === name).map((m) => chroma([2, 3, 4].map((k) => parseInt(m[k], 16)))));",
+  "  let n = 0;",
+  "  for(let i = 0; i < W * H; i++){",
+  "    if(skip && skip[i]) continue; n++;",
+  "    const c = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]; if(chroma(c) < 70 || Math.max(...c) < 110) continue;",
+  "    const name = colourName(...c); if(!bins.has(name)) bins.set(name, []); bins.get(name).push(c);",
+  "  }",
+  "  return [...bins].filter(([, v]) => v.length >= n * 0.03).map(([name, v]) => {",
+  "    const top = v.sort((a, b) => chroma(b) - chroma(a)).slice(0, Math.ceil(v.length / 4)), mean = [0, 1, 2].map((k) => top.reduce((a, c) => a + c[k], 0) / top.length);",
+  "    return { name: colourName(...mean), mean, size: v.length };",
+  "  }).filter((o, i, all) => chroma(o.mean) > known(o.name) * 1.2 && all.findIndex((q) => q.name === o.name) === i)",
+  "    .sort((a, b) => b.size * chroma(b.mean) - a.size * chroma(a.mean)).slice(0, 3).map((o) => o.name + ' (' + hex(o.mean) + ')');",
+  "}",
+  "// 又淺又鮮明的顏色（例如晴天的海）只寫 pale，AI 會畫成灰白，所以加上 bright",
+  "function brighten(text){",
+  "  return text.replace(/\\b(?:pale|light) [a-z ]+ \\(#(..)(..)(..)\\)/g, (all, ...m) => {",
+  "    const c = [0, 1, 2].map((k) => parseInt(m[k], 16) / 255), max = Math.max(...c), min = Math.min(...c), d = max - min;",
+  "    return d >= 0.2 && d / (1 - Math.abs(max + min - 1)) > 0.72 ? 'bright ' + all : all;",
+  "  });",
+  "}",
   "function measureScene(canvas, box, mask){",
   "  const W = 72, H = Math.max(24, Math.round(72 * canvas.height / canvas.width)), small = new OffscreenCanvas(W, H);",
   "  const ctx = small.getContext('2d', { willReadFrequently: true });",
@@ -4027,18 +4082,21 @@ const CAPTIONER_WORKER_SRC = [
   "  ctx.drawImage(canvas, 0, 0, W, H);",
   "  const px = ctx.getImageData(0, 0, W, H).data, r = Math.round;",
   "  // 補過色的地方不是原圖，不列入計算",
-  "  const skip = mask && new Uint8Array(W * H).map((_, i) => mask[Math.floor((Math.floor(i / W) + 0.5) * canvas.height / H) * canvas.width + Math.floor((i % W + 0.5) * canvas.width / W)]);",
+  "  let skip = mask && new Uint8Array(W * H).map((_, i) => mask[Math.floor((Math.floor(i / W) + 0.5) * canvas.height / H) * canvas.width + Math.floor((i % W + 0.5) * canvas.width / W)]);",
+  "  const [left, right] = fadedSides(px, W, H, skip);",
+  "  if(left || right){ skip = skip || new Uint8Array(W * H); for(let i = 0; i < W * H; i++) if(i % W < left || i % W >= W - right) skip[i] = 1; }",
   "  const zone = (a, b) => mainColours(px, W, 0, r(H * a), W, r(H * b), 2, skip).join(' and ') || mainColours(px, W, 0, r(H * a), W, r(H * b), 2).join(' and ');",
   "  const cells = [];",
   "  for(let j = 0; j < 3; j++) for(let i = 0; i < 3; i++){",
   "    let sum = 0, n = 0;",
   "    for(let y = r(H * j / 3); y < r(H * (j + 1) / 3); y++) for(let x = r(W * i / 3); x < r(W * (i + 1) / 3); x++){",
+  "      if((left || right) && skip[y * W + x]) continue;",
   "      const k = (y * W + x) * 4; sum += 0.2126 * px[k] + 0.7152 * px[k + 1] + 0.0722 * px[k + 2]; n++;",
   "    }",
-  "    cells.push({ v: sum / n / 255, at: [['upper left', 'upper middle', 'upper right'], ['left', 'middle', 'right'], ['lower left', 'lower middle', 'lower right']][j][i] });",
+  "    if(n) cells.push({ v: sum / n / 255, at: [['upper left', 'upper middle', 'upper right'], ['left', 'middle', 'right'], ['lower left', 'lower middle', 'lower right']][j][i] });",
   "  }",
   "  cells.sort((a, b) => b.v - a.v);",
-  "  const avg = cells.reduce((a, c) => a + c.v, 0) / 9;",
+  "  const avg = cells.reduce((a, c) => a + c.v, 0) / cells.length, low = cells[cells.length - 1];",
   "  let surface = '';",
   "  if(box){",
   "    const sx = W / canvas.width, sy = H / canvas.height, bw = box[2] - box[0], bh = box[3] - box[1];",
@@ -4046,12 +4104,44 @@ const CAPTIONER_WORKER_SRC = [
   "    const y1 = Math.max(0, Math.floor((box[1] + bh * 0.08) * sy)), y2 = Math.min(H, Math.ceil((box[1] + bh * 0.5) * sy));",
   "    if(x2 > x1 && y2 > y1) surface = mainColours(px, W, x1, y1, x2, y2, 1)[0];",
   "  }",
+  "  const main = 'Main colours: ' + zone(0, 1 / 3) + ' in the upper part, ' + zone(1 / 3, 2 / 3) + ' in the middle part, ' + zone(2 / 3, 1) + ' in the lower part. ', vivid = vividColours(px, W, H, skip, main);",
   "  return {",
-  "    surface,",
-  "    text: 'Main colours: ' + zone(0, 1 / 3) + ' in the upper part, ' + zone(1 / 3, 2 / 3) + ' in the middle part, ' + zone(2 / 3, 1) + ' in the lower part. ' +",
+  "    surface: brighten(surface),",
+  "    text: brighten(main + (vivid.length ? (vivid.length > 1 ? 'The strongest colours are ' : 'The strongest colour is ') + vivid.join(' and ') + '. ' : '') +",
   "      'Overall the scene is ' + (avg < 0.25 ? 'dark' : avg < 0.45 ? 'fairly dark' : avg < 0.7 ? 'softly lit' : 'bright') +",
-  "      (cells[0].v - cells[8].v > 0.12 ? ', brightest at the ' + cells[0].at + ' and darkest at the ' + cells[8].at : ', evenly lit') + '.',",
+  "      (cells[0].v - low.v > 0.12 ? ', brightest at the ' + cells[0].at + ' and darkest at the ' + low.at : ', evenly lit') + '.'),",
   "  };",
+  "}",
+  "// 插畫的畫法：lines 是有沒有深色描邊，flat 是平塗（沒有漸層）。實測有描邊的圖深色細線佔 1.7% 以上，沒描邊的都低於 0.7%",
+  "function measureArt(canvas, mask){",
+  "  const W = 480, H = Math.max(48, Math.round(W * canvas.height / canvas.width)), c = new OffscreenCanvas(W, H), ctx = c.getContext('2d', { willReadFrequently: true });",
+  "  ctx.imageSmoothingQuality = 'high';",
+  "  ctx.drawImage(canvas, 0, 0, W, H);",
+  "  const px = ctx.getImageData(0, 0, W, H).data, L = new Float32Array(W * H), K = 4, B = 24;",
+  "  for(let i = 0; i < W * H; i++) L[i] = 0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2];",
+  "  const hidden = (x, y) => mask && mask[Math.min(canvas.height - 1, Math.floor((y + 0.5) * canvas.height / H)) * canvas.width + Math.min(canvas.width - 1, Math.floor((x + 0.5) * canvas.width / W))];",
+  "  let line = 0, all = 0, smooth = 0, even = 0;",
+  "  for(let y = K; y < H - K; y++) for(let x = K; x < W - K; x++){",
+  "    if(hidden(x, y)) continue;",
+  "    const i = y * W + x; all++;",
+  "    if(L[i] < 120 && Math.max(Math.min(L[i - K], L[i + K]), Math.min(L[i - K * W], L[i + K * W])) - L[i] > 45) line++;",
+  "  }",
+  "  // 沒有銳利邊緣的小方塊：兩端顏色不同是漸層，相同是平塗",
+  "  for(let y = 0; y + B < H; y += B) for(let x = 0; x + B < W; x += B){",
+  "    let sharp = false; const s = [0, 1, 2, 3].map(() => [0, 0, 0]);",
+  "    for(let v = 0; v < B && !sharp; v++) for(let u = 0; u < B; u++){",
+  "      if(hidden(x + u, y + v)){ sharp = true; break; }",
+  "      const i = ((y + v) * W + x + u) * 4;",
+  "      for(let k = 0; k < 3; k++){",
+  "        if((u && Math.abs(px[i + k] - px[i - 4 + k]) > 22) || (v && Math.abs(px[i + k] - px[i - W * 4 + k]) > 22)) sharp = true;",
+  "        if(v < 6) s[0][k] += px[i + k]; if(v >= B - 6) s[1][k] += px[i + k]; if(u < 6) s[2][k] += px[i + k]; if(u >= B - 6) s[3][k] += px[i + k];",
+  "      }",
+  "      if(sharp) break;",
+  "    }",
+  "    if(sharp) continue;",
+  "    if(Math.max(...[0, 1, 2].flatMap((k) => [Math.abs(s[0][k] - s[1][k]), Math.abs(s[2][k] - s[3][k])])) / (6 * B) > 3) smooth++; else even++;",
+  "  }",
+  "  return { artLines: line > all * 0.012, artFlat: smooth + even > 20 && smooth < (smooth + even) * 0.3 };",
   "}",
   "// 商品要站的檯面：先看描述有沒有寫，再看偵測框的形狀（又寬又扁、位在畫面下方）",
   "function findSurface(objects, caption, w, h){",
@@ -4067,7 +4157,31 @@ const CAPTIONER_WORKER_SRC = [
   "  let text = m ? (m[1] + m[2]).toLowerCase().replace(/\\bdesk\\b/, 'table').replace(/,/g, '') : 'wide low flat platform that fits the scene';",
   "  if(/table/.test(text) && !/wooden/.test(text) && /made (?:out )?of wood/i.test(caption)) text = 'wooden ' + text;",
   "  if(/podium|pedestal|plinth/.test(text) && round && !/round|circular/.test(text)) text = 'round ' + text;",
-  "  return { text: (/^[aeiou]/.test(text) ? 'an ' : 'a ') + text, box: flat ? flat.box : null };",
+  "  return { text: (/^[aeiou]/.test(text) ? 'an ' : 'a ') + text, box: flat ? flat.box : null, named: !!m };",
+  "}",
+  "// 檯面的形狀和遠近：形狀直接問模型；桌子再看輪廓，下緣有一半以上被畫面切掉就是近景（看不到桌腳和地板）",
+  "async function lookAtSurface(canvas, surface, RawImage, { model, processor, tokenizer }){",
+  "  const noun = (/\\b(table|counter|podium|pedestal|stage|platform|plinth|slab)$/.exec(surface.text) || [])[1];",
+  "  if(!noun || !surface.named) return { shape: '', close: false };",
+  "  const { vision_inputs } = await lookAt(canvas, RawImage, processor);",
+  "  const ask = async (prompt, n) => tokenizer.batch_decode(await model.generate({ ...tokenizer(prompt), ...vision_inputs, max_new_tokens: n, num_beams: 1, do_sample: false }), { skip_special_tokens: false })[0].replace(/<\\/?s>|<pad>/g, '');",
+  "  let shape = '', close = false;",
+  "  if(!/\\b(round|circular|square|rectangular)\\b/.test(surface.text)){",
+  "    const a = await ask('What is the shape of the ' + noun + '?', 12);",
+  "    shape = /circ|round|oval/i.test(a) ? 'round' : /square|rect/i.test(a) ? 'rectangular' : '';",
+  "  }",
+  "  if(noun === 'table' || noun === 'counter') close = cutByFrame(await ask('Locate ' + noun + ' in the image with mask', 160));",
+  "  return { shape, close };",
+  "}",
+  "// 輪廓在畫面最下緣佔的寬度。只有桌腳碰到下緣時，寬度很小",
+  "function cutByFrame(text){",
+  "  const v = [...text.matchAll(/<loc_(\\d+)>/g)].map((m) => +m[1] / 1000), pts = [], xs = [];",
+  "  for(let i = 0; i + 1 < v.length; i += 2) if(v[i + 1] > 0.02) pts.push([v[i], v[i + 1]]); // 模型偶爾會多寫畫面上方的角落",
+  "  if(pts.length < 4 || v.length >= 156) return false; // 寫到字數上限代表輪廓不完整",
+  "  pts.forEach(([x1, y1], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; if((y1 > 0.97) !== (y2 > 0.97)) xs.push(x1 + (x2 - x1) * (0.97 - y1) / (y2 - y1)); });",
+  "  xs.sort((a, b) => a - b);",
+  "  let width = 0; for(let i = 0; i + 1 < xs.length; i += 2) width += xs[i + 1] - xs[i];",
+  "  return width >= 0.5;",
   "}",
   "// ---- 有商品流程：分別找出商品和文案，去掉後描述剩下的場景 ----",
   "const DETECTOR_ID = 'onnx-community/owlv2-base-patch16-ensemble-ONNX';",
@@ -4359,7 +4473,7 @@ const CAPTIONER_WORKER_SRC = [
   "  }",
   "  growCovers(ref.scaled, products);",
   "  const { plate, mask } = cleanPlate(ref.scaled, products, copy, ref.props), set = describeProps(ref.scaled, ref.props, products, mask), m = measureScene(plate, null, mask);",
-  "  return { clean: true, products, copy: copy.map((o) => ({ box: o.box })), props: ref.props, plate: await canvasToDataURL(plate, 'image/jpeg', 0.92),",
+  "  return { clean: true, ...measureArt(ref.scaled, mask), products, copy: copy.map((o) => ({ box: o.box })), props: ref.props, plate: await canvasToDataURL(plate, 'image/jpeg', 0.92),",
   "    surface: set.surface, caption: (set.text ? set.text + ' ' : '') + m.text };",
   "}",
   "let _lastRef = null; // 同一張圖切換流程時，不重跑偵測和場景描述",
@@ -4400,8 +4514,16 @@ const CAPTIONER_WORKER_SRC = [
   "  }",
   "  postMessage({ type: 'step', id: opt.id, step: 'describe' });",
   "  const raw = ref.scene[precise] ?? (ref.scene[precise] = await describeScene(ref.scaled, RawImage, pipe));",
-  "  const clean = cleanSceneCaption(raw), surface = findSurface(objects, clean, w, h), m = measureScene(ref.scaled, surface && surface.box);",
-  "  return { kind, reason: '', precise, fellBack, raw, art: ART_WORDS.test(raw), objects, products: ref.products || [], copy: ref.copy || [],",
+  "  let clean = cleanSceneCaption(raw); const surface = findSurface(objects, clean, w, h), m = measureScene(ref.scaled, surface && surface.box);",
+  "  let view = { shape: '', close: false };",
+  "  if(surface){",
+  "    ref.views = ref.views || {};",
+  "    try{ view = ref.views[surface.text] || (ref.views[surface.text] = await lookAtSurface(ref.scaled, surface, RawImage, base)); }",
+  "    catch(err){ console.warn('surface check failed', err); }",
+  "    if(view.shape) surface.text = surface.text.replace(/^an? (?=\\S+$)/, 'a ').replace(/(\\S+)$/, view.shape + ' $1');",
+  "  }",
+  "  if(view.close) clean = clean.replace(/\\b(table|counter)(?: (?:is|sits|stands))?(?: sitting| standing| placed)? on (?=(?:a|an|the)\\b)/i, '$1 top seen close up, on ').replace(/\\bin front of (?=(?:the|a) (?:\\w+ )?(?:fence|railing|window|wall)\\b)/gi, 'behind '); // 近景的前面只有桌面，模型有時會把背景寫反",
+  "  return { kind, reason: '', precise, fellBack, raw, close: view.close, art: ART_WORDS.test(raw), ...measureArt(ref.scaled), objects, products: ref.products || [], copy: ref.copy || [],",
   "    surface: surface ? surface.text + (m.surface ? ', mostly ' + m.surface : '') : '',",
   "    caption: (clean ? clean + ' ' : '') + m.text };",
   "}",
@@ -4548,7 +4670,7 @@ function syncStyleRefUI(){
       :'自動判斷：沒有看到商品。';
     if(auto&&auto.kind!==styleRefMode.kind)t='已改用你選的「'+(scene?'純背景':'有商品')+'」。';
     else if(auto)t+='判斷錯了就點另一個。';
-    if(styleRefMode.surface)t+=' 參考圖裡的檯面會放在商品下方，不想要可以到「展台」選「不加」。';
+    if(styleRefMode.surface)t+=' 參考圖裡的檯面會放在商品下方'+(styleRefMode.close?'（近景，桌面延伸到畫面下緣）':'')+'，不想要可以到「展台」選「不加」。';
     if(r&&r.clean)t+=' 去掉了 '+r.products.length+' 個商品、'+r.copy.length+' 處文案，只描述剩下的場景。';
     else if(r&&!scene)t+=' 商品偵測模型沒有載入成功，這次只遮掉最大的物件。';
     if(r&&r.fellBack)t+=' 高精準模型沒有載入成功，這次先用標準模型。';
@@ -4572,7 +4694,7 @@ function syncStyleRefUI(){
   if(typeof syncSlabDock==='function'&&typeof slabDock!=='undefined')syncSlabDock();
 }
 function showStyleRefResult(r){
-  styleRefMode={...styleRefMode,kind:r.kind,surface:r.surface||'',clean:!!r.clean,plate:r.plate||'',art:!!r.art};
+  styleRefMode={...styleRefMode,kind:r.kind,surface:r.surface||'',clean:!!r.clean,plate:r.plate||'',art:!!r.art,artLines:!!r.artLines,artFlat:!!r.artFlat,close:!!r.close};
   const ta=document.getElementById('styleRefTextArea'),status=document.getElementById('styleRefStatus');
   ta.value=r.caption||'';
   status.classList.remove('hidden');
@@ -4613,7 +4735,7 @@ document.getElementById('styleRefInput')?.addEventListener('change', e => {
   if(!file) return;
   resetStyleRefRuns();
   styleRefFile = file;
-  styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false};
+  styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false,artLines:false,artFlat:false,close:false};
   document.getElementById('styleRefPreviewImg').src = URL.createObjectURL(file);
   document.getElementById('styleRefPreviewWrap').classList.remove('hidden');
   document.getElementById('styleRefTextArea').value = '';
@@ -4675,7 +4797,7 @@ document.getElementById('styleRefCancelBtn')?.addEventListener('click', () => {
 document.getElementById('styleRefClearBtn')?.addEventListener('click', () => {
   resetStyleRefRuns();
   styleRefFile = null;
-  styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false};
+  styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false,artLines:false,artFlat:false,close:false};
   document.getElementById('styleRefPreviewWrap')?.classList.add('hidden');
   const ta = document.getElementById('styleRefTextArea'); if(ta) ta.value = '';
   const img = document.getElementById('styleRefPreviewImg'); if(img) img.src = '';
@@ -7060,7 +7182,7 @@ async function restoreLayoutState(data){
   const refMode=data.styleRefMode||{};
   resetStyleRefRuns();
   styleRefMode={kind:refMode.kind==='scene'?'scene':'product',surface:typeof refMode.surface==='string'?refMode.surface.slice(0,200):'',attach:!!refMode.attach,
-    clean:!!refMode.clean,plate:typeof refMode.plate==='string'&&/^data:image\/(?:jpeg|png);base64,/.test(refMode.plate)?refMode.plate:'',art:!!refMode.art};
+    clean:!!refMode.clean,plate:typeof refMode.plate==='string'&&/^data:image\/(?:jpeg|png);base64,/.test(refMode.plate)?refMode.plate:'',art:!!refMode.art,artLines:!!refMode.artLines,artFlat:!!refMode.artFlat,close:!!refMode.close};
   syncStyleRefUI();
   document.querySelector('.stageShell').style.aspectRatio=selectedCanvasRatio;
   stage.style.aspectRatio=selectedCanvasRatio;
