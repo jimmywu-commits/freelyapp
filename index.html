@@ -350,6 +350,31 @@ button:disabled{cursor:not-allowed;background:#2a2f3d!important;color:#6b7383!im
 .styleRefLoadingOverlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   background:rgba(15,17,23,.5);backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%)}
 .styleRefLoadingOverlay.hidden{display:none}
+.refKeys{margin-top:12px;padding:12px;background:#11141c;border:1px solid var(--line);border-radius:14px}
+.refKeys.hidden{display:none}
+.refKeys .keyHead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.refKeys button{width:auto;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#1b202c;color:#c9d2e0;font-size:12px;font-weight:700;white-space:nowrap}
+.refKeys button:hover{border-color:var(--accent)}
+.refKeys button[hidden]{display:none}
+.refKeys .keySim{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px}
+.refKeys .keySim button{padding:8px 4px;white-space:normal;line-height:1.35}
+.refKeys .keySim span{display:block;margin-top:2px;font-size:11px;font-weight:500;color:var(--muted)}
+.refKeys .keySim button[aria-checked="true"]{background:rgba(141,211,255,.14);border-color:var(--accent);color:#fff}
+.refKeys .keyHint{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.refKeys .keyHint.warn{color:#ffd166}
+.refKeys fieldset{min-width:0;margin:12px 0 0;padding:10px 0 0;border:0;border-top:1px solid var(--line)}
+.refKeys legend{float:left;width:100%;padding:0;margin-bottom:6px;color:#fff;font-size:13px;font-weight:800}
+.refKeys legend+*{clear:both}
+.refKeys label{margin:0;color:#c9d2e0;font-size:12px;font-weight:600}
+.refKeys .keyGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.refKeys select,.refKeys input[type=text],.refKeys input[type=number]{width:100%;min-width:0;margin:3px 0 0;padding:7px 8px;font-size:13px}
+.refKeys .keyUnit{display:flex;align-items:center;gap:6px}
+.refKeys .keyColours{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.refKeys .keyColours label{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:44px}
+.refKeys input[type=color]{width:40px;height:28px;margin:0;padding:2px;border:1px solid var(--line);border-radius:8px;background:#1b202c;cursor:pointer}
+.refKeys .keyRow{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:6px;align-items:center;margin-top:6px}
+.refKeys .keyRow>*{margin:0!important}
+.refKeys :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .refKind{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:10px 0 0;background:#11141c;border:1px solid var(--line);border-radius:14px}
 .refKind button{margin:0;padding:9px 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:#c9d2e0;font-size:13px;font-weight:800;line-height:1.35;text-align:center;transition:background .15s,color .15s}
 .refKind button span{display:block;margin-top:2px;font-size:11px;font-weight:500;color:var(--muted)}
@@ -1613,6 +1638,7 @@ html,body{height:100%;overflow:hidden}
   <button type="button" id="refToStrict" class="secondary hidden" style="margin-top:6px">切到嚴格模式</button>
   <label class="refOpt" id="refAttachRow"><input type="checkbox" id="refAttach"><span>把底圖一起附給 S.LAB（建議）<small>最能還原原本的場景。取消勾選就只用咒語，會變成相似的新場景。</small></span></label>
   <div class="refPlateBtns hidden" id="refPlateBtns"><button type="button" id="styleRefCopyImg" class="secondary">📋 複製底圖</button><button type="button" id="styleRefSaveImg" class="secondary">⬇ 下載底圖</button></div>
+  <section id="refKeys" class="refKeys hidden" aria-label="咒語重點"></section>
   <label>AI 辨識風格咒語（可編輯）</label>
   <textarea id="styleRefTextArea" placeholder="AI 產生的風格描述會顯示在這裡，可自行編輯…" style="min-height:70px"></textarea>
   <button id="styleRefClearBtn" style="background:#1a1f2e;border:1px solid var(--line);color:#ff6b6b;font-weight:700;margin-top:6px">✕ 移除參考圖</button>
@@ -2400,6 +2426,8 @@ function renderCustomChecks(){
   renderCustomCheck('customPurpose','customPurposeCheck','沒有可用的裝飾描述，會改用少量裝飾。');
 }
 ['customScene','customPurpose'].forEach(id=>document.getElementById(id)?.addEventListener('input',renderCustomChecks));
+// 改英文描述、換場景風格或展台時，「咒語重點」也要跟著更新
+customScene.addEventListener('input',()=>{if(location.hash==='#2')renderStyleKeys();});
 function getSceneText(){
   const scene=scenes[selectedScene]||scenes[0];
   if(scene[2]==='custom'&&styleSceneActive()){
@@ -2407,7 +2435,7 @@ function getSceneText(){
     // 沒有附圖時不能提到「參考圖」，不然 AI 會去找一張不存在的圖
     if(kept.length)return (styleAttachOn()?'Recreate the setting of the attached reference picture: ':'Create this setting: ')+JSON.stringify(kept.join('. ')+'.')+
       (styleArtOn()?' '+styleArtText():'')+
-      ' Keep the same kind of place, main elements, materials, colours and light. Paint the listed colours as strong and clear as listed, not greyed down or washed out. Do not move it indoors or outdoors, and do not add walls, windows, doors or furniture it does not mention. This describes the background only; it never changes the products or the framing.';
+      ({high:' Keep the same kind of place, main elements, materials, colours and light.',mid:' Keep the same kind of place, the main elements, the colour family and the light, but the details, textures and background shapes may be redesigned.',low:' Use this only as inspiration: keep its overall theme, colour family and mood, and redesign the background freely.'})[styleSimilar()]+' Paint the listed colours as strong and clear as listed, not greyed down or washed out. They are overall tones that melt into each other as one smooth, continuous background; never paint them as stripes, bands or stacked blocks of colour.'+(styleSimilar()==='low'?'':' Do not move it indoors or outdoors, and do not add walls, windows, doors or furniture it does not mention.')+' This describes the background only; it never changes the products or the framing.';
   }
   const base=scene[2]==='custom' ? (scopedNotes(customScene.value,'Custom background notes')||'Neutral studio background.') : scene[2];
   // 配色: the same composition in another colour, instead of a separate style per colour.
@@ -2417,12 +2445,12 @@ function getSceneText(){
 function getPurposeText(){
   const purpose=purposes[selectedPurpose]||purposes[0];
   // 有參考圖時：裝飾只用參考圖裡有的種類，避免 AI 自己加花瓶、石頭
-  return (styleSceneSelected()&&purpose[2]!=='custom'?'Use only the kinds of accents '+(styleAttachOn()?'visible in the attached picture. ':'the SCENE description mentions. ')+'Add no ornamental flourishes, scrollwork, filigree, swirls, sparkles or other corner ornaments that are not '+(styleAttachOn()?'visible there. ':'mentioned there. '):'')+(purpose[2]==='custom' ? scopedNotes(customPurpose.value,'Custom decoration notes')||'Restrained decoration in existing empty space only.' : purpose[2]);
+  return (styleSceneSelected()&&purpose[2]!=='custom'&&styleSimilar()!=='high'?(styleSimilar()==='mid'?'Use the accents the SCENE description mentions, and add two or three new kinds of small accents that suit the same theme and colours. ':'Invent a fresh set of accents that suits the theme; the ones the SCENE description mentions are optional unless a number is given for them. ')+'Add no scrollwork, filigree, swirls or corner ornaments. ':styleSceneSelected()&&purpose[2]!=='custom'?'Use only the kinds of accents '+(styleAttachOn()?'visible in the attached picture. ':'the SCENE description mentions. ')+'Add no ornamental flourishes, scrollwork, filigree, swirls, sparkles or other corner ornaments that are not '+(styleAttachOn()?'visible there. ':'mentioned there. '):'')+(purpose[2]==='custom' ? scopedNotes(customPurpose.value,'Custom decoration notes')||'Restrained decoration in existing empty space only.' : purpose[2]);
 }
 // 參考圖的兩種流程。scene：純背景，照整個場景描述。product：圖裡有商品，先去掉商品和文案 (clean)，再描述剩下的場景；
 // 找商品的模型載入失敗時 clean 是 false，退回原本「遮掉最大主體、只借色調」的做法。plate：去掉商品和文案後的底圖。
 // attach：要不要附底圖，只有「有商品」用得到，預設要附。art：參考圖是插畫，背景也要畫成插畫。
-let styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false,artLines:false,artFlat:false,close:false};
+let styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false,artLines:false,artFlat:false,close:false,layout:'',turned:false,stand:null,similar:'high'};
 function styleSceneActive(){
   return location.hash==='#2'&&(styleRefMode.kind==='scene'||styleRefMode.clean)&&!!(styleRefFile||document.getElementById('styleRefTextArea')?.value.trim());
 }
@@ -2431,11 +2459,14 @@ function styleSceneSelected(){return styleSceneActive()&&(scenes[selectedScene]|
 function styleSurfaceText(){return styleSceneSelected()&&scenePodium==='auto'?styleCloseText(styleRefMode.surface):'';}
 // 近景：參考圖的桌面被畫面下緣切掉，看不到桌腳和地板。這時不能寫「桌子立在地面上」，不然 AI 會畫成遠景的整張桌子
 function styleCloseOn(){return styleSceneSelected()&&scenePodium==='auto'&&!!styleRefMode.surface&&!!styleRefMode.close;}
+function styleLayoutText(){return styleSceneSelected()&&scenePodium==='auto'&&!!styleRefMode.surface&&!styleRefMode.close?styleRefMode.layout||'':'';}
 function styleCloseText(text){return styleRefMode.close?text.replace(/\b(table|counter)\b/,'$1 top'):text;}
 // 兩種出口：有商品的參考圖附上去掉商品的底圖，還原原本的場景；純背景不附圖，附了會生成幾乎一樣的圖，只用咒語畫相似的新場景。
 // 只有嚴格模式可以附底圖；其他模式只能附排版底圖，多附圖會讓 AI 重新構圖
 function stylePlateReady(){return styleSceneSelected()&&styleRefMode.kind==='product'&&styleRefMode.clean&&!!styleRefMode.plate&&!!styleRefFile;}
 function styleAttachOn(){return stylePlateReady()&&styleRefMode.attach&&promptMode==='strict';}
+// 相似度：高＝貼近參考圖；中＝同一個場景，加幾樣新元素；低＝只留主題、色系和氣氛。台子和「不畫商品」的規則三種都一樣
+function styleSimilar(){return styleSceneSelected()&&styleRefMode.kind==='scene'&&['mid','low'].includes(styleRefMode.similar)?styleRefMode.similar:'high';}
 function styleArtOn(){return styleSceneSelected()&&!!styleRefMode.art;}
 // 插畫的畫法照參考圖量到的寫：有沒有描邊、平塗還是漸層。寫死的話，AI 會畫成另一種插畫
 function styleArtText(){
@@ -2448,6 +2479,9 @@ function getStyleRefText(){
   if(location.hash!=='#2') return '';
   if(styleSceneSelected()){
     if(styleAttachOn()) return 'REFERENCE IMAGE: the attached picture shows the setting to recreate. Match its place, main elements, materials, colours, light and mood as closely as possible, and extend it naturally to fill the frame. Do not copy any lettering, logo, product or person from it. Soft, smooth patches in it are places where products and lettering were removed: continue the surrounding scene there in full detail, and put nothing in their place.';
+    const free='New elements belong to the background: place them behind or near the left and right sides, small and quiet, never in the middle, never on the stands and never larger than the stands. Everything in SURFACE, LOCK and DO NOT DRAW still applies exactly.';
+    if(styleSimilar()==='mid')return 'VARIATION — MEDIUM SIMILARITY: it should be recognisable as the same setting, but clearly a new picture. Rearrange the background and add two or three creative new elements that fit the theme, such as a different backdrop shape, a new texture, or a new play of light and shadow. '+free;
+    if(styleSimilar()==='low')return 'VARIATION — LOW SIMILARITY, BE CREATIVE: design an original background that shares only the theme, colour family and mood. Surprise with a new backdrop, new materials, new shapes and a more imaginative play of light, while the picture stays clean, uncluttered and suitable as a product backdrop. '+free;
     return promptMode==='strict'?'VARIATION: stay as close as possible to the described place, main elements, materials, colours, light and mood, and extend them naturally to fill the frame. Make it a new scene in the same style: choose a fresh arrangement of the background elements instead of one fixed composition.':'';
   }
   const txt=document.getElementById('styleRefTextArea')?.value||'';
@@ -2461,7 +2495,7 @@ function getStyleRefText(){
 }
 function markUpdated(){out.classList.remove('updated');void out.offsetWidth;out.classList.add('updated')}
 let _refreshing = false;
-function leftChanged(){genAll();markUpdated();if(!_refreshing){_refreshing=true;refreshList();_refreshing=false;}}
+function leftChanged(){if(location.hash==='#2')renderStyleKeys();genAll();markUpdated();if(!_refreshing){_refreshing=true;refreshList();_refreshing=false;}}
 
 // ---- Per-canvas position memory ----
 // canvasPositions: Map<ratioKey, Map<productId, {left,top,w,ratio}>>
@@ -3643,14 +3677,14 @@ function podiumAiText(many,them,it){
 }
 function genBackgroundPrompt(snapshot=getLayoutSnapshot()){
   if(!snapshot.products.length)return '請先上傳商品並在中間編輯器完成排版，再複製背景咒語。';
-  const z=productZone(snapshot),wallLine=Math.max(z.top,z.bottom-8),pod=effectivePodium(),refScene=styleSceneSelected(),podText=PODIUM_TEXT[pod]||styleSurfaceText(),hasPodium=!!podText,close=!PODIUM_TEXT[pod]&&styleCloseOn(),
+  const z=productZone(snapshot),wallLine=Math.max(z.top,z.bottom-8),pod=effectivePodium(),refScene=styleSceneSelected(),podText=PODIUM_TEXT[pod]||styleSurfaceText(),hasPodium=!!podText,close=!PODIUM_TEXT[pod]&&styleCloseOn(),layout=PODIUM_TEXT[pod]?'':styleLayoutText(),
     margin=refScene?'the left and right sides':'the edges and corners'; // 有參考圖時不提角落，不然 AI 會在四角加花紋
   const view={
     'front-facing eye-level composition':'eye level, looking straight ahead',
     'slightly low angle hero composition':'slightly below eye level',
     'slightly top-down product composition':'slightly above, looking a little down'
   }[angle.value]||'eye level';
-  const shot=close?'close framing, '+(view.startsWith('eye level')?'camera a little above the table top, looking slightly down':view):view;
+  const shot=close?'close framing, '+(view.startsWith('eye level')?'camera a little above the table top, looking slightly down':view):layout&&styleRefMode.turned&&view.startsWith('eye level')?'camera a little above the stands, looking gently down on them from a corner, not straight at a flat front':view;
   const on=key=>lights.some(l=>l[0]===key&&l[3]);
   return [
     'TASK: '+(styleArtOn()?'An ILLUSTRATED BACKGROUND, drawn and not photographed,':'A photographic BACKGROUND')+' for a product advertisement, with nothing standing in the middle. Picture the finished ad'+(styleArtOn()?'':' photo')+' with the products lifted out: what remains is '+(refScene?'the place itself — its ground, what is behind it, and its light':'the set itself — its floor, its back wall and its light')+'. The products are added afterwards by software, so draw none of them and nothing that stands in for them.',
@@ -3663,17 +3697,19 @@ function genBackgroundPrompt(snapshot=getLayoutSnapshot()){
     close
       ? 'SURFACE: '+podText.replace(/^a/,'A')+(podText.includes(',')?',':'')+' fills the foreground, seen close up. Its far edge crosses the picture at about '+Math.max(z.top,z.bottom-12)+'% of the image height (measured from the top)'+(/\bround\b/.test(podText)?' as one wide, gentle curve, highest in the middle and leaving the picture at the left and right edges at about '+Math.min(96,z.bottom+3)+'%':'')+'. The table top is much wider than the picture: it runs out of the left, right and bottom edges, so its full outline, its front edge and its sides are never visible. It is a bare, smooth table top, with no tablecloth and no draped fabric. The products will be placed standing on it later at about '+z.bottom+'% of the height, so keep the middle of the table top plain, empty and evenly lit. Above the table top, the area from '+z.left+'% to '+z.right+'% of the width stays open background. Place decorations only near '+margin+' of the frame.'
       : hasPodium
-      ? (PODIUM_TEXT[pod]?'PODIUM: ':'SURFACE: ')+podText.replace(/^a/,'A')+(!PODIUM_TEXT[pod]&&podText.includes(',')?',':'')+' stands in the middle. Its flat top surface is at about '+z.bottom+'% of the image height and spans about '+Math.max(0,z.left-6)+'%–'+Math.min(100,z.right+6)+'% of the width (measured from the top-left); the products will be placed standing on it later, so keep that top surface plain, empty and evenly lit. Above the '+(PODIUM_TEXT[pod]?'podium':'surface')+', the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height stays open backdrop. Place decorations only near '+margin+' of the frame, never on the '+(PODIUM_TEXT[pod]?'podium':'surface')+'.'
+      ? (PODIUM_TEXT[pod]?'PODIUM: ':'SURFACE: ')+podText.replace(/^a/,'A')+(!PODIUM_TEXT[pod]&&podText.includes(',')?',':'')+''+(/^a group of/.test(podText)?' stands in the middle. The flat top of the main one':' stands in the middle. Its flat top surface')+' is at about '+z.bottom+'% of the image height and spans about '+Math.max(0,z.left-6)+'%–'+Math.min(100,z.right+6)+'% of the width (measured from the top-left); the products will be placed standing on it later, so keep that top surface plain, empty and evenly lit. '+(PODIUM_TEXT[pod]?'Above the podium, the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height stays open backdrop':'Above it there is only the same continuous background as everywhere else, with no panel, frame, window or lighter rectangle')+'. '+(layout?'STAND LAYOUT: '+layout.replace(/^./,c=>c.toUpperCase())+'. ':'')+'Place decorations only near '+margin+' of the frame, never on the '+(PODIUM_TEXT[pod]?'podium':'surface')+'.'
       : 'KEEP THE MIDDLE OPEN: the products will later stand in the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height (measured from the top-left), resting on the floor at about '+z.bottom+'% of the height. In that area show only the same '+(refScene?'ground and background':'floor and back wall')+' that surround it — same colour, texture and light, nothing added. Place any decorations near '+margin+' of the frame, outside that area.',
+    hasPodium&&!close
+      ? 'LOCK — THE '+(PODIUM_TEXT[pod]?'PODIUM IS':'STANDS ARE')+' PART OF THE BACKGROUND, NOT THE SUBJECT: this picture is a backdrop, so '+(PODIUM_TEXT[pod]?'the podium stays':'the stands stay')+' low, plain and quiet.'+(pod==='steps'?'':' No part rises above the line at '+Math.max(0,z.bottom-7)+'% of the image height (measured from the top); everything above that line is only open background.')+' Wide and low, never a tower, column, pillar, tall cube or high pedestal, and never a dramatic hero object. If another proportion conflicts with this limit, make the '+(PODIUM_TEXT[pod]?'podium':'stands')+' lower.':'',
     close
       ? 'BEHIND THE TABLE TOP: no floor, no table legs and no space in front of the table are visible. The setting described in SCENE begins right behind the far edge and is seen close, so its main elements are large and reach across the frame.'+(/\b(sky|clouds?|horizon)\b/i.test(getSceneText().replace(/sky blue/gi,''))?'':' There is no open sky: that setting fills the picture right up to the top edge.')
       : refScene
-      ? 'GROUND: '+(hasPodium?'the surface stands on the ground of the scene, which runs to the bottom edge of the picture':'the ground or surface of the scene runs from the bottom edge of the picture back past the '+z.bottom+'% line')+'. Behind it the setting described in SCENE continues into the distance.'
+      ? 'GROUND: '+(/run out of the bottom edge/.test(layout)?'the stands rise from the bottom edge of the picture':hasPodium?'the surface stands on the ground of the scene, which runs to the bottom edge of the picture':'the ground or surface of the scene runs from the bottom edge of the picture back past the '+z.bottom+'% line')+'. Behind it the setting described in SCENE continues into the distance.'
       : hasPodium
       ? 'FLOOR: the podium stands on the floor of the scene, which runs to the bottom edge of the picture; any back wall meets the floor behind the podium.'
       : 'FLOOR: the floor or tabletop runs from the bottom edge of the picture back past the '+z.bottom+'% line. If the back wall meets the floor in a visible line, that line sits higher than '+wallLine+'% of the height, behind where the products will stand; a soft gradual transition is also fine.',
     'DO NOT DRAW: any product, bottle, jar, box, device or package; people or hands; text, logos, labels or watermarks. Nothing that marks the empty area: no blank board, panel, card, poster, sign, screen, picture frame, canvas, backdrop stand, paper roll with visible edges, '+(hasPodium?'':'plinth, pedestal, podium, platform, step, ')+'outline or rectangle. No shadows shaped like products.'
-  ].join('\n\n');
+  ].filter(Boolean).join('\n\n');
 }
 function genCompositePrompt(){return buildCompositePrompt();}
 let currentPlatform='gemini';
@@ -3938,10 +3974,20 @@ const CAPTIONER_WORKER_SRC = [
   "const MIN_PRODUCT_AREA = 0.02;",
   "function areaOf(o, w, h){ return Math.max(0, o.box[2] - o.box[0]) * Math.max(0, o.box[3] - o.box[1]) / (w * h); }",
   "// 看偵測到的物件：有商品或人物就走「有商品」流程。太小的和佔滿整張圖的標籤不可靠，不採用。",
-  "function findProduct(objects, w, h){",
+  "// 方塊展台常被叫成 box，真的包裝盒有時也會被當成展台，所以兩個條件都要符合：同一處也被認成展台，而且表面是素的。",
+  "// 實測包裝盒有明顯邊緣的像素佔 9% 以上，素面方塊不到 5%",
+  "function isStand(o, props, canvas){",
+  "  if(!/\\bbox\\b/i.test(o.label) || !(props || []).some((p) => SUPPORTS.includes(p.name) && overlap(p.box, o.box) > 0.8 * boxArea(o.box))) return false;",
+  "  const bw = o.box[2] - o.box[0], bh = o.box[3] - o.box[1], x = Math.round(o.box[0] + bw * 0.12), y = Math.round(o.box[1] + bh * 0.12), W = Math.round(bw * 0.76), H = Math.round(bh * 0.76);",
+  "  if(W < 8 || H < 8) return false;",
+  "  const px = canvas.getContext('2d').getImageData(x, y, W, H).data, L = (i) => 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];",
+  "  let sharp = 0; for(let v = 0; v < H - 1; v++) for(let u = 0; u < W - 1; u++){ const i = (v * W + u) * 4, a = L(i); if(Math.abs(L(i + 4) - a) > 25 || Math.abs(L(i + W * 4) - a) > 25) sharp++; }",
+  "  return sharp / ((W - 1) * (H - 1)) < 0.065;",
+  "}",
+  "function findProduct(objects, w, h, props, canvas){",
   "  const hit = objects.find((o) => {",
   "    const a = areaOf(o, w, h);",
-  "    if(a < MIN_PRODUCT_AREA || a >= 0.85) return false;",
+  "    if(a < MIN_PRODUCT_AREA || a >= 0.85 || isStand(o, props, canvas)) return false;",
   "    return PRODUCT_WORDS.test(o.label) || PERSON_WORDS.test(o.label) || (/\\bbox\\b/i.test(o.label) && a >= 0.04);",
   "  });",
   "  return hit ? hit.label : '';",
@@ -3992,7 +4038,9 @@ const CAPTIONER_WORKER_SRC = [
   "// 刪掉談「圖片本身」、猜測和文字的句子，只留下場景裡看得到的東西。",
   "function cleanSceneCaption(text){",
   "  const t = text",
-  "    .replace(/\\bThere (?:There )+/g, 'There ').replace(/\\bThere (?=\\w+ (?:is|are) )(?!is|are|was|were|appears?|seems?)/g, 'The ')", // 模型偶爾把 The 寫成 There
+  "    .replace(/\\b(an? )?3D (?:render(?:ing)?|image|illustration) of /gi, '')",
+  "    .replace(/ that is in the (?:image|picture|photo)\\b/gi, '')",
+  "    .replace(/\\bThere (?:There )+/g, 'There ').replace(/\\bThere (?=\\w+ (?:is|are) )(?!is|are|was|were|appears?|seems?)/g, 'The ').replace(/\\bThere (?!is\\b|are\\b|was\\b|were\\b|appears?\\b|seems?\\b)(?=[a-z])/g, '')", // 模型偶爾把 The 寫成 There
   "    .replace(/\\b(?:in|at|on|through) the (?:center|middle) of (?:the |this )?(?:image|picture|photo|frame)\\b/gi, 'in the middle')",
   "    .replace(/\\s*\\b(?:in|of|on) (?:the|this) (?:image|picture|photo)\\b/gi, '')",
   "    .replace(/\\bcenter\\b/gi, 'middle')",
@@ -4002,7 +4050,9 @@ const CAPTIONER_WORKER_SRC = [
   "  for(const raw of t.split(/(?<=[.!?])\\s+/)){",
   "    const s = raw.trim(), key = s.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();",
   "    if(key.length < 4 || seen.has(key)) continue;",
-  "    if(/\\b(blur(?:ry|red)?|borders?|might|may be|looks? like|seems?|image|picture|photo|words?|writing|written|letters?|text|design is)\\b/i.test(s)) continue;",
+  "    if(/\\blines? (?:is |are )?(?:going|running|coming) (?:down|up|across|from|through)\\b|\\bthere are (?:two|three|four|several) lines\\b/i.test(s)) continue; // 模型常憑空寫出直線，AI 會照著畫",
+  "    if(/\\bno(?: |-)?(?:people|persons?|one)\\b|\\bappears? to be .* or \\b/i.test(s)) continue;",
+  "    if(/\\b(blur(?:ry|red)?|borders?|might|may be|looks? like|some sort of|seems?|image|picture|photo|words?|writing|written|letters?|text|design is)\\b/i.test(s)) continue;",
   "    seen.add(key);",
   "    kept.push(s.charAt(0).toUpperCase() + s.slice(1));",
   "  }",
@@ -4039,17 +4089,26 @@ const CAPTIONER_WORKER_SRC = [
   "    .map(([name, v]) => name + ' (' + hex([v[1] / v[0], v[2] / v[0], v[3] / v[0]]) + ')');",
   "}",
   "// 顏色和明暗直接從像素量，不靠模型猜",
-  "// 橫幅背景常有一側褪成單一淺色（留給文案用），那裡不是場景的顏色。回傳左右各有幾欄要略過，每側最多 45%",
+  "// 橫幅背景常有一側褪成單一淺色（留給文案用），那裡不是場景的顏色。回傳左右各有幾欄要略過，每側最多一半",
   "function fadedSides(px, W, H, skip){",
   "  const side = (dir) => {",
   "    const at = (k) => dir > 0 ? k : W - 1 - k, column = (x) => { const v = []; for(let y = 0; y < H; y++) if(!(skip && skip[y * W + x])) v.push([0, 1, 2].map((k) => px[(y * W + x) * 4 + k])); return v; };",
   "    const first = column(at(0)); if(first.length < H * 0.8) return 0;",
   "    const base = [0, 1, 2].map((k) => first.reduce((a, c) => a + c[k], 0) / first.length), far = (c) => Math.max(...c.map((v, k) => Math.abs(v - base[k])));",
   "    if(first.some((c) => far(c) > 10)) return 0;",
-  "    let n = 0; while(n < W * 0.45){ const c = column(at(n)); if(c.filter((v) => far(v) > 24).length > c.length * 0.25) break; n++; }",
-  "    return n < W * 0.04 ? 0 : Math.min(Math.round(W * 0.45), n + Math.round(W * 0.06)); // 再往內一點，略過半透明的過渡",
+  "    let n = 0; while(n < W * 0.5){ const c = column(at(n)); if(c.filter((v) => far(v) > 24).length > c.length * 0.25) break; n++; }",
+  "    return n < W * 0.04 ? 0 : Math.min(Math.round(W * 0.5), n + Math.round(W * 0.06)); // 再往內一點，略過半透明的過渡",
   "  };",
   "  return [side(1), side(-1)];",
+  "}",
+  "// 描述場景時裁掉褪色的兩側。橫幅很寬，不裁的話場景會被壓得又窄又小，模型會漏掉展台或看錯形狀",
+  "function sceneView(bitmap){",
+  "  const W = 72, H = Math.max(24, Math.round(72 * bitmap.height / bitmap.width)), small = new OffscreenCanvas(W, H), ctx = small.getContext('2d', { willReadFrequently: true });",
+  "  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bitmap, 0, 0, W, H);",
+  "  const [left, right] = fadedSides(ctx.getImageData(0, 0, W, H).data, W, H), k = bitmap.width / W, x = Math.round(left * k), w = Math.round((W - left - right) * k);",
+  "  if(!(left || right) || w < bitmap.height) return null;",
+  "  const view = new OffscreenCanvas(w, bitmap.height); view.getContext('2d').drawImage(bitmap, -x, 0);",
+  "  return scaleImageToCanvas(view, STYLE_INPUT_MAX);",
   "}",
   "// 畫面裡最鮮明的顏色。平均色會被淺色沖淡，所以另外列出來。至少佔 3%，而且要比已經列出的顏色鮮明",
   "function vividColours(px, W, H, skip, listed){",
@@ -4146,7 +4205,7 @@ const CAPTIONER_WORKER_SRC = [
   "// 商品要站的檯面：先看描述有沒有寫，再看偵測框的形狀（又寬又扁、位在畫面下方）",
   "function findSurface(objects, caption, w, h){",
   "  const adj = 'wooden|stone|marble|glass|metal|golden|gold|white|black|blue|brown|red|green|pink|purple|yellow|round|square|rectangular|circular|glowing|large|long|low';",
-  "  const m = new RegExp('((?:(?:' + adj + '),? )*)(table|desk|podium|pedestal|stage|platform|plinth|counter|cube|slab|ice floe)s?\\\\b', 'i').exec(caption);",
+  "  const m = new RegExp('((?:(?:' + adj + '),? )*)(table|desk|podium|pedestal|stage|platform|plinth|counter|cube|slab|block|ice floe)s?\\\\b', 'i').exec(caption);",
   "  const flat = objects.filter((o) => {",
   "    const a = areaOf(o, w, h);",
   "    return a >= 0.06 && a < 0.85 && o.box[3] > h * 0.7 && (o.box[2] - o.box[0]) / (o.box[3] - o.box[1]) >= 1.8 &&",
@@ -4160,17 +4219,111 @@ const CAPTIONER_WORKER_SRC = [
   "  return { text: (/^[aeiou]/.test(text) ? 'an ' : 'a ') + text, box: flat ? flat.box : null, named: !!m };",
   "}",
   "// 檯面的形狀和遠近：形狀直接問模型；桌子再看輪廓，下緣有一半以上被畫面切掉就是近景（看不到桌腳和地板）",
-  "async function lookAtSurface(canvas, surface, RawImage, { model, processor, tokenizer }){",
-  "  const noun = (/\\b(table|counter|podium|pedestal|stage|platform|plinth|slab)$/.exec(surface.text) || [])[1];",
-  "  if(!noun || !surface.named) return { shape: '', close: false };",
+  "async function askImage(canvas, prompt, n, RawImage, { model, processor, tokenizer }){",
   "  const { vision_inputs } = await lookAt(canvas, RawImage, processor);",
-  "  const ask = async (prompt, n) => tokenizer.batch_decode(await model.generate({ ...tokenizer(prompt), ...vision_inputs, max_new_tokens: n, num_beams: 1, do_sample: false }), { skip_special_tokens: false })[0].replace(/<\\/?s>|<pad>/g, '');",
+  "  return tokenizer.batch_decode(await model.generate({ ...tokenizer(prompt), ...vision_inputs, max_new_tokens: n, num_beams: 1, do_sample: false }), { skip_special_tokens: false })[0].replace(/<\\/?s>|<pad>/g, '');",
+  "}",
+  "// 描述沒提到檯面時再問一次。又扁又寬的展台，模型常說成盤子或長椅。不要問「有沒有展台」，它幾乎都答有",
+  "async function missedSurface(view, RawImage, pipe){",
+  "  const a = await askImage(view, 'What object is standing on the floor?', 12, RawImage, pipe);",
+  "  return /\\b(plate|platform|podium|pedestal|stage|bench|table|tray|slab)\\b/i.test(a) ? { text: 'a wide low platform', box: null, named: true, missed: true } : null;",
+  "}",
+  "// 逐一找出展台。看裁過的場景，一個展台一個框；框住整組的大框不算",
+  "const STAND_LABELS = ['a cube', 'a white block', 'a box', 'a podium', 'a round platform', 'an arch', 'a rainbow'];",
+  "async function findStands(view, RawImage, min){",
+  "  const side = Math.max(view.width, view.height), square = new OffscreenCanvas(side, side), ctx = square.getContext('2d');",
+  "  ctx.fillStyle = 'rgb(128,128,128)'; ctx.fillRect(0, 0, side, side); ctx.drawImage(view, 0, 0);",
+  "  const detect = await getDetector(), image = await RawImage.fromURL(await canvasToDataURL(square, 'image/png'));",
+  "  return sortStands(await detect(image, STAND_LABELS, { threshold: 0.1 }), view.width, view.height, min);",
+  "}",
+  "function sortStands(found, w, h, min = 0.2){",
+  "  const places = [];",
+  "  for(const o of found.filter((o) => o.label !== 'a rainbow').sort((a, b) => b.score - a.score)){",
+  "    const box = [Math.max(0, o.box.xmin), Math.max(0, o.box.ymin), Math.min(w, o.box.xmax), Math.min(h, o.box.ymax)], a = boxArea(box);",
+  "    const at = places.find((p) => overlap(p.box, box) > 0.7 * (boxArea(p.box) + a - overlap(p.box, box)));",
+  "    if(at) at.round = Math.max(at.round, o.label === 'a round platform' ? o.score : 0);",
+  "    else places.push({ box, score: o.score, label: o.label, round: o.label === 'a round platform' ? o.score : 0 });",
+  "  }",
+  "  const arch = places.find((p) => p.label === 'an arch' && p.score >= 0.25);",
+  "  let stands = places.filter((p) => { const a = boxArea(p.box) / (w * h), bw = p.box[2] - p.box[0]; return p.label !== 'an arch' && a >= 0.025 && a < 0.6 && bw >= 0.8 * (p.box[3] - p.box[1]); });",
+  "  stands = stands.filter((p) => stands.filter((q) => q !== p && boxArea(q.box) < boxArea(p.box) && overlap(q.box, p.box) > 0.75 * boxArea(q.box)).length < 2);",
+  "  stands = stands.filter((p, i) => !stands.slice(0, i).some((q) => overlap(p.box, q.box) > 0.6 * Math.min(boxArea(p.box), boxArea(q.box)))); // 同一個展台的檯面和底座會各有一個框，只留把握較高的",
+  "  if(!stands.length || Math.max(...stands.map((p) => p.score)) < min) stands = [];",
+  "  return { stands: stands.slice(0, 5), round: stands.filter((p) => p.round > p.score * 0.9).length * 2 > stands.length, arch: !!arch, rainbow: found.some((o) => o.label === 'a rainbow' && o.score >= 0.18) };",
+  "}",
+  "// 展台有沒有轉角度。正面的展台以水平邊為主；轉角朝前的幾乎沒有水平邊，左右兩個方向的斜邊都很多。",
+  "// 兩邊的斜度比可以推出轉了幾度",
+  "function measureTurn(view, boxes){",
+  "  const k = Math.min(1, 600 / view.width), W = Math.round(view.width * k), H = Math.round(view.height * k), c = new OffscreenCanvas(W, H), ctx = c.getContext('2d', { willReadFrequently: true });",
+  "  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(view, 0, 0, W, H);",
+  "  const px = ctx.getImageData(0, 0, W, H).data, L = new Float32Array(W * H), S = new Float32Array(W * H);",
+  "  for(let i = 0; i < W * H; i++) L[i] = 0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2];",
+  "  for(let y = 1; y < H - 1; y++) for(let x = 1; x < W - 1; x++){ const i = y * W + x; S[i] = (L[i - W - 1] + 2 * L[i - W] + L[i - W + 1] + 2 * L[i - 1] + 4 * L[i] + 2 * L[i + 1] + L[i + W - 1] + 2 * L[i + W] + L[i + W + 1]) / 16; }",
+  "  const down = [], up = []; let flat = 0, n = 0;",
+  "  for(let y = 3; y < H - 3; y++) for(let x = 3; x < W - 3; x++){",
+  "    if(!boxes.some((b) => x >= b[0] * k && x < b[2] * k && y >= b[1] * k && y < b[3] * k)) continue;",
+  "    const i = y * W + x, gx = (S[i + 1] - S[i - 1]) / 2, gy = (S[i + W] - S[i - W]) / 2; if(Math.hypot(gx, gy) <= 4) continue;",
+  "    const a = Math.atan(-gx / (gy || 1e-6)) * 180 / Math.PI; n++;",
+  "    if(Math.abs(a) < 3) flat++; else if(a > 4 && a < 35) down.push(a); else if(a < -4 && a > -35) up.push(-a);",
+  "  }",
+  "  if(n < 300 || Math.min(down.length, up.length) < Math.max(n * 0.15, flat * 1.5)) return { turned: false, yaw: 0 };",
+  "  const mid = (v) => Math.tan(v.sort((a, b) => a - b)[v.length >> 1] * Math.PI / 180);",
+  "  return { turned: true, lean: Math.sqrt(mid(down) * mid(up)), yaw: Math.round(Math.atan(Math.sqrt(mid(down) / mid(up))) * 180 / Math.PI / 5) * 5 };",
+  "}",
+  "// 每個展台的位置、大小、顏色和朝向，全部是量出來的。回傳的 stand 也給主程式的「咒語重點」編輯",
+  "function describeStands(view, found, noun){",
+  "  const s = [...found.stands].sort((a, b) => a.box[1] - b.box[1]), pose = found.round || !s.length ? { turned: false } : measureTurn(view, s.map((p) => p.box));",
+  "  if(!s.length) return { text: '', count: 0, turned: false, stand: null };",
+  "  const px = view.getContext('2d').getImageData(0, 0, view.width, view.height).data, W = view.width, mid = (p) => (p.box[0] + p.box[2]) / 2, size = (p) => Math.sqrt(boxArea(p.box)), main = s[0];",
+  "  const colour = (p) => {",
+  "    const [x1, y1, x2, y2] = p.box, bw = x2 - x1, bh = y2 - y1, skip = new Uint8Array(W * view.height);",
+  "    for(const q of s) if(q !== p && q.box[3] > p.box[3] + 2) for(let y = Math.floor(q.box[1]); y < q.box[3]; y++) skip.fill(1, y * W + Math.floor(q.box[0]), y * W + Math.ceil(q.box[2]));",
+  "    const sum = [0, 0, 0]; let n = 0;",
+  "    for(let y = Math.round(y1 + bh * 0.15); y < y2 - bh * 0.15; y++) for(let x = Math.round(x1 + bw * 0.15); x < x2 - bw * 0.15; x++){ const i = y * W + x; if(skip[i]) continue; n++; for(let k = 0; k < 3; k++) sum[k] += px[i * 4 + k]; }",
+  "    return n ? hex(sum.map((v) => v / n)) : '';",
+  "  };",
+  "  const items = s.map((p) => { const r = size(p) / size(main); return p === main ? { size: 'main', at: 'back', colour: colour(p) } : { size: r < 0.6 ? 'tiny' : r < 0.9 ? 'small' : 'same', at: (p.box[3] > main.box[3] + 3 ? 'front-' : 'beside-') + (mid(p) < mid(main) ? 'left' : 'right'), colour: colour(p) }; });",
+  "  // 台子的厚薄。側面高度＝框的高度減掉檯面透視的高度；被畫面下緣切掉的看不到全高，改寫成延伸出畫面",
+  "  const whole = s.filter((p) => p.box[3] <= view.height - 4), lean = pose.turned ? pose.lean : 0.09;",
+  "  const thick = Math.min(0.3, Math.max(0.05, ...whole.map((p) => (p.box[3] - p.box[1]) / (p.box[2] - p.box[0]) - lean)));",
+  "  const stand = { type: found.round ? 'round' : noun === 'cube' || noun === 'block' ? noun : 'square', turn: pose.turned ? Math.min(60, Math.max(30, pose.yaw)) : 0, front: false, cut: whole.length < s.length, slim: Math.round(1 / thick), items };",
+  "  return { text: standText(stand), count: s.length, turned: !!pose.turned, stand };",
+  "}",
+  "// 幾乎沒有彩度的直接叫灰，不然陰影面會被叫成淺橘色",
+  "function standColour(code){",
+  "  if(!/^#[0-9a-f]{6}$/i.test(code || '')) return '';",
+  "  const c = [1, 3, 5].map((k) => parseInt(code.slice(k, k + 2), 16)), l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], grey = Math.max(...c) - Math.min(...c) < 26;",
+  "  return (grey ? (c[0] - c[2] > 8 ? 'warm ' : '') + (l > 215 ? 'white' : l > 165 ? 'light grey' : l > 105 ? 'mid grey' : l > 45 ? 'dark grey' : 'near-black') : colourName(...c)) + ' (' + code + ')';",
+  "}",
+  "function standNoun(type){ return { round: 'round podium', square: 'rectangular podium', cube: 'cube', block: 'block' }[type] || 'podium'; }",
+  "// 台子的資料 -> 咒語。主程式改了「咒語重點」也用這一份",
+  "function standText(d){",
+  "  const out = [], noun = standNoun(d.type), n = d.items.length, one = n === 1;",
+  "  if(!one){",
+  "    const main = d.items[0], c = standColour(main.colour), tones = d.items.filter((p) => p.colour).map((p) => 0.2126 * parseInt(p.colour.slice(1, 3), 16) + 0.7152 * parseInt(p.colour.slice(3, 5), 16) + 0.0722 * parseInt(p.colour.slice(5, 7), 16));",
+  "    const parts = d.items.slice(1).map((p) => { const [where, side] = p.at.split('-'), k = standColour(p.colour); return 'a ' + ({ tiny: 'much smaller', small: 'smaller' }[p.size] || 'similar-sized') + ', lower one ' + (where === 'front' ? 'in front of it on the ' : 'beside it on the ') + side + (k ? ', ' + k : ''); });",
+  "    out.push('exactly ' + ['', '', 'two', 'three', 'four', 'five'][n] + ' separate low ' + noun + 's, grouped close together and partly overlapping, uneven and not mirrored left and right. The main one' + (c ? ', ' + c + ',' : '') + ' is the widest and stands at the back, its top only a little higher than the others; ' + parts.join('; ') + (Math.max(...tones) - Math.min(...tones) > 25 ? '. Keep these brightness differences between them' : ''));",
+  "  }",
+  "  if(d.turn && d.type !== 'round'){",
+  "    const y = d.turn;",
+  "    out.push((one ? 'The ' + noun + ' is' : 'All of them are') + ' turned about ' + y + ' degrees to the camera, in a three-quarter view: a vertical corner edge points toward the viewer, and two side faces are visible, ' +",
+  "      (y >= 40 && y <= 50 ? 'both about equally wide' : 'the wider one facing ' + (y < 40 ? 'left' : 'right')) + ', one lighter and one darker. The top is a slanted diamond shape. The front edges run diagonally away from that corner; no face is parallel to the picture and no front edge is horizontal');",
+  "  }",
+  "  else if(d.front && d.type !== 'round') out.push((one ? 'The ' + noun + ' faces' : 'All of them face') + ' the camera straight on: the front face is parallel to the picture and its front edges are horizontal');",
+  "  if(d.cut) out.push('The front ' + (one ? 'and sides run' : 'ones run') + ' out of the bottom edge of the picture, so only the upper part is visible and the feet are never shown');",
+  "  else out.push((one ? 'The ' + noun + ' is low and flat like a slab: its' : 'They are all low and flat like slabs: even the main one’s') + ' visible side is only about 1/' + d.slim + ' as high as ' + (one ? 'it is wide' : 'its own width'));",
+  "  return out.join('. ');",
+  "}",
+  "async function lookAtSurface(view, full, surface, RawImage, pipe){",
+  "  const noun = (/\\b(table|counter|podium|pedestal|stage|platform|plinth|slab|block)$/.exec(surface.text) || [])[1];",
+  "  if(!noun || !surface.named) return { shape: '', close: false };",
+  "  const ask = (canvas, prompt, n) => askImage(canvas, prompt, n, RawImage, pipe);",
   "  let shape = '', close = false;",
   "  if(!/\\b(round|circular|square|rectangular)\\b/.test(surface.text)){",
-  "    const a = await ask('What is the shape of the ' + noun + '?', 12);",
+  "    const a = await ask(view, 'What is the shape of the ' + noun + '?', 12);",
   "    shape = /circ|round|oval/i.test(a) ? 'round' : /square|rect/i.test(a) ? 'rectangular' : '';",
   "  }",
-  "  if(noun === 'table' || noun === 'counter') close = cutByFrame(await ask('Locate ' + noun + ' in the image with mask', 160));",
+  "  if(noun === 'table' || noun === 'counter') close = cutByFrame(await ask(full, 'Locate ' + noun + ' in the image with mask', 160));",
   "  return { shape, close };",
   "}",
   "// 輪廓在畫面最下緣佔的寬度。只有桌腳碰到下緣時，寬度很小",
@@ -4493,8 +4646,8 @@ const CAPTIONER_WORKER_SRC = [
   "    catch(err){ console.warn('product detector failed, using the original masking', err); }",
   "  }",
   "  if(kind === 'auto'){",
-  "    const sure = (ref.products || []).find((o) => o.score >= AD_SCORE && areaOf(o, w, h) >= MIN_PRODUCT_AREA);",
-  "    reason = sure ? sure.label : findProduct(objects, w, h);",
+  "    const sure = (ref.products || []).find((o) => o.score >= AD_SCORE && areaOf(o, w, h) >= MIN_PRODUCT_AREA && !isStand(o, ref.props, ref.scaled));",
+  "    reason = sure ? sure.label : findProduct(objects, w, h, ref.props, ref.scaled);",
   "    if(!reason){",
   "      ref.copy = ref.copy || await findCopy(ref.scaled, RawImage, base).catch(() => []);",
   "      if(ref.copy.length >= 2) reason = 'text';",
@@ -4513,18 +4666,54 @@ const CAPTIONER_WORKER_SRC = [
   "    catch(err){ console.warn('precise model failed, using the standard one', err); precise = false; fellBack = true; }",
   "  }",
   "  postMessage({ type: 'step', id: opt.id, step: 'describe' });",
-  "  const raw = ref.scene[precise] ?? (ref.scene[precise] = await describeScene(ref.scaled, RawImage, pipe));",
-  "  let clean = cleanSceneCaption(raw); const surface = findSurface(objects, clean, w, h), m = measureScene(ref.scaled, surface && surface.box);",
-  "  let view = { shape: '', close: false };",
+  "  ref.view = ref.view || sceneView(bitmap) || ref.scaled;",
+  "  if(ref.scene[precise] == null){",
+  "    let text = await describeScene(ref.view, RawImage, pipe);",
+  "    // 大半句子都在猜測或談圖片本身，清掉後所剩不多：改看整張圖再寫一次，留下內容較多的",
+  "    if(ref.view !== ref.scaled && cleanSceneCaption(text).length < text.length * 0.5){",
+  "      const other = await describeScene(ref.scaled, RawImage, pipe);",
+  "      if(cleanSceneCaption(other).length > cleanSceneCaption(text).length) text = other;",
+  "    }",
+  "    ref.scene[precise] = text;",
+  "  }",
+  "  const raw = ref.scene[precise];",
+  "  // 判斷成展台的方塊，描述裡也不能寫 box，不然會和「不要畫盒子」打架",
+  "  const blocks = (t) => [...objects, ...(ref.products || [])].some((o) => isStand(o, ref.props, ref.scaled)) ? t.replace(/\\bbox(es)?\\b/gi, (_, s) => s ? 'blocks' : 'block') : t;",
+  "  let clean = blocks(cleanSceneCaption(raw)); const surface = findSurface(objects, clean, w, h) || await missedSurface(ref.view, RawImage, base).catch(() => null), stands = (ref.props || []).filter((o) => SUPPORTS.includes(o.name) && boxArea(o.box) < w * h * 0.45).sort((a, b) => b.score - a.score);",
+  "  const m = measureScene(ref.scaled, surface && (surface.box || (stands[0] || {}).box));",
+  "  if(surface && m.surface) surface.text = surface.text.replace(/\\b(?:white|black|blue|brown|red|green|pink|purple|yellow|golden|gold),? /g, '').replace(/^an? (?=[aeiou])/, 'an ').replace(/^an? (?=[^aeiou])/, 'a '); // 顏色用量到的，不用模型寫的",
+  "  let view = { shape: '', close: false }, layout = { text: '', count: 0, turned: false, stand: null };",
+  "  const look = async () => { try{ ref.stands = ref.stands || await findStands(ref.view, RawImage, surface && surface.missed ? 0.1 : 0.2); } catch(err){ console.warn('stand detector failed', err); } };",
   "  if(surface){",
   "    ref.views = ref.views || {};",
-  "    try{ view = ref.views[surface.text] || (ref.views[surface.text] = await lookAtSurface(ref.scaled, surface, RawImage, base)); }",
+  "    try{ view = ref.views[surface.text] || (ref.views[surface.text] = await lookAtSurface(ref.view, ref.scaled, surface, RawImage, base)); }",
   "    catch(err){ console.warn('surface check failed', err); }",
+  "    if(!view.close && !/table|counter|ice floe/.test(surface.text)) await look();",
+  "    const group = !(ref.stands && ref.stands.stands.length > 1) && /\\b(?:two|three|four|five|several|other|smaller)\\b[^.]*\\b(?:cubes|blocks|podiums|pedestals|platforms|stages|plinths)\\b/i.test(clean) && !view.close;",
   "    if(view.shape) surface.text = surface.text.replace(/^an? (?=\\S+$)/, 'a ').replace(/(\\S+)$/, view.shape + ' $1');",
+  "    if(group) surface.text = surface.text.replace(/^an? /, 'a large ').replace(/^a large large /, 'a large ') + ' with lower ones beside it'; // 高低錯落的一組展台",
+  "    if(ref.stands && ref.stands.stands.length && !view.close){",
+  "      const round = ref.stands.round || /\\bround\\b/.test(surface.text), noun = round ? 'round podium' : /cube/.test(surface.text) ? 'cube' : /block/.test(surface.text) ? 'block' : 'rectangular podium';",
+  "      layout = describeStands(ref.view, { ...ref.stands, round }, noun);",
+  "      // 台子的顏色另外寫，背景的顏色要排除台子，不然牆面會多出一條台子的顏色",
+  "      const mask = new Uint8Array(ref.view.width * ref.view.height); for(const p of ref.stands.stands) for(let y = Math.floor(p.box[1]); y < p.box[3]; y++) mask.fill(1, y * ref.view.width + Math.floor(p.box[0]), y * ref.view.width + Math.ceil(p.box[2]));",
+  "      m.text = measureScene(ref.view, null, mask).text;",
+  "      // 數量、形狀和顏色已經量好，刪掉描述裡講展台本身的句子，免得互相矛盾",
+  "      if(layout.count > 1){ surface.text = 'a group of ' + noun + 's'; clean = clean.split(/(?<=[.!?])\\s+/).filter((s) => !/^(?:there (?:is|are) )?(?:(?:an?|the|other|one|two|three|four|five|several|large|small(?:er|est)?|white|black|gray|grey|round|square|rectangular) )*(?:cubes?|blocks?|podiums?|pedestals?|platforms?|plinths?)\\b/i.test(s)).join(' ').replace(/\\b(behind|around|near|beside) them\\b/gi, '$1 the ' + noun + 's'); }",
+  "      if(ref.stands.arch && !/\\barch/i.test(clean)) clean += (clean ? ' ' : '') + 'There is a large rounded arch on the wall behind the ' + noun + (layout.count > 1 ? 's' : '') + '.';",
+  "    }",
   "  }",
+  "  // 模型只會把彩虹光說成黃色的光，用偵測補上",
+  "  if(!surface && /\\blights?\\b(?! (?:blue|green|gr[ae]y|pink|brown|purple|yellow|orange))/i.test(clean) && !/rainbow/i.test(clean)){",
+  "    await look();",
+  "    if(ref.stands && ref.stands.rainbow) clean = [...clean.split(/(?<=[.!?])\\s+/).filter((s) => !/\\b(?:lines?|windows?|lights?(?! (?:blue|green|gr[ae]y|pink|brown|purple|yellow|orange)))\\b/i.test(s)), 'Soft, thin streaks of rainbow-coloured light, like sunlight split by a glass prism, fall across the plain smooth wall, with faint soft shadows around them.'].filter(Boolean).join(' ');",
+  "  }",
+  "  // 明亮的場景裡，模型說的星星其實是閃光，照寫會畫出一顆大星星",
+  "  if(/Overall the scene is bright/.test(m.text)) clean = clean.replace(/\\b(?:an? )?(?:(?:few|small|tiny|bright|white|shiny|gold|golden) )*stars?\\b(?!-|\\s+shape)/gi, 'a few small sparkles of light').replace(/\\bThere is a few\\b/g, 'There are a few').replace(/(^|[.!?]\\s+)a few/g, '$1A few');",
   "  if(view.close) clean = clean.replace(/\\b(table|counter)(?: (?:is|sits|stands))?(?: sitting| standing| placed)? on (?=(?:a|an|the)\\b)/i, '$1 top seen close up, on ').replace(/\\bin front of (?=(?:the|a) (?:\\w+ )?(?:fence|railing|window|wall)\\b)/gi, 'behind '); // 近景的前面只有桌面，模型有時會把背景寫反",
-  "  return { kind, reason: '', precise, fellBack, raw, close: view.close, art: ART_WORDS.test(raw), ...measureArt(ref.scaled), objects, products: ref.products || [], copy: ref.copy || [],",
-  "    surface: surface ? surface.text + (m.surface ? ', mostly ' + m.surface : '') : '',",
+  "  if(layout.stand && layout.count === 1) layout.stand.items[0].colour = (/#[0-9a-f]{6}/.exec(m.surface) || [layout.stand.items[0].colour])[0];",
+  "  return { kind, reason: '', precise, fellBack, raw, close: view.close, layout: layout.text, turned: layout.turned, stand: layout.stand, art: ART_WORDS.test(raw), ...measureArt(ref.scaled), objects, products: ref.products || [], copy: ref.copy || [],",
+  "    surface: surface ? surface.text + (m.surface && layout.count < 2 ? ', mostly ' + m.surface : '') : '',",
   "    caption: (clean ? clean + ' ' : '') + m.text };",
   "}",
   "let _queue = Promise.resolve(); // 一次只跑一張，模型不能同時執行兩件事",
@@ -4691,10 +4880,13 @@ function syncStyleRefUI(){
   plate.classList.toggle('hidden',!showPlate);
   const plateImg=plate.querySelector('img');if(showPlate){if(plateImg.getAttribute('src')!==styleRefMode.plate)plateImg.src=styleRefMode.plate;}else plate.querySelector('img').removeAttribute('src');
   const note=document.getElementById('strictAttachNote');if(note)note.textContent=attach?'只附加去掉商品的底圖這一張':'不要附加任何圖片';
+  renderStyleKeys();
   if(typeof syncSlabDock==='function'&&typeof slabDock!=='undefined')syncSlabDock();
 }
 function showStyleRefResult(r){
-  styleRefMode={...styleRefMode,kind:r.kind,surface:r.surface||'',clean:!!r.clean,plate:r.plate||'',art:!!r.art,artLines:!!r.artLines,artFlat:!!r.artFlat,close:!!r.close};
+  styleRefMode={...styleRefMode,kind:r.kind,surface:r.surface||'',clean:!!r.clean,plate:r.plate||'',art:!!r.art,artLines:!!r.artLines,artFlat:!!r.artFlat,close:!!r.close,layout:r.layout||'',turned:!!r.turned,stand:r.stand||null};
+  if(!r.orig){styleKeyOwn=[];r.orig={caption:r.caption||'',mode:{surface:r.surface||'',close:!!r.close,layout:r.layout||'',turned:!!r.turned,stand:r.stand||null,art:!!r.art,artLines:!!r.artLines,artFlat:!!r.artFlat}};}
+  styleKeyNote='';
   const ta=document.getElementById('styleRefTextArea'),status=document.getElementById('styleRefStatus');
   ta.value=r.caption||'';
   status.classList.remove('hidden');
@@ -4735,7 +4927,7 @@ document.getElementById('styleRefInput')?.addEventListener('change', e => {
   if(!file) return;
   resetStyleRefRuns();
   styleRefFile = file;
-  styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false,artLines:false,artFlat:false,close:false};
+  styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false,artLines:false,artFlat:false,close:false,layout:'',turned:false,stand:null,similar:'high'};
   document.getElementById('styleRefPreviewImg').src = URL.createObjectURL(file);
   document.getElementById('styleRefPreviewWrap').classList.remove('hidden');
   document.getElementById('styleRefTextArea').value = '';
@@ -4788,6 +4980,198 @@ document.getElementById('styleRefTextArea')?.addEventListener('input', e => {
   if(styleSceneSelected()&&customScene.value!==e.target.value){customScene.value=e.target.value;customScene.dispatchEvent(new Event('input'));}
   syncStyleRefUI();
 });
+// ---- 咒語重點：把參考圖分析出來的關鍵列成中文欄位，改了就更新咒語 ----
+// 只用在純背景。台子的資料在 styleRefMode.stand；顏色、光線、背景元素直接讀寫「自訂場景」的英文描述，
+// 所以手動改英文描述時，這裡也會跟著變。組台子句子的程式和 Worker 共用同一份。
+const styleKeyFns=(()=>{
+  const pick=n=>{const i=CAPTIONER_WORKER_SRC.indexOf('\nfunction '+n+'(')+1,line=CAPTIONER_WORKER_SRC.slice(i,CAPTIONER_WORKER_SRC.indexOf('\n',i));return line.endsWith('}')?line:CAPTIONER_WORKER_SRC.slice(i,CAPTIONER_WORKER_SRC.indexOf('\n}',i)+2);};
+  const names=['hex','colourName','brighten','standColour','standNoun','standText'];
+  return new Function(names.map(pick).join('\n')+'\nreturn {'+names.join(',')+'};')();
+})();
+const KEY_STAND_TYPES=[['round','圓台'],['square','方台'],['block','方塊（扁）'],['cube','方塊（正方體）']];
+const KEY_STAND_SPOTS=[['main','back'],['small','front-right'],['small','front-left'],['tiny','beside-right'],['tiny','beside-left']];
+const KEY_AT_ZH={back:'主台','front-left':'左前','front-right':'右前','beside-left':'左側','beside-right':'右側'};
+const KEY_LIGHT=[['bright','明亮'],['softly lit','柔和'],['fairly dark','偏暗'],['dark','很暗']];
+const KEY_NUM=['','one','two','three','four','five','six','seven','eight'];
+// 中文（可多種說法）、英文單數、英文複數
+const KEY_ITEMS=[['金幣,錢幣,硬幣','gold coin','gold coins'],['金球','gold ball','gold balls'],['金元寶,元寶','gold ingot','gold ingots'],['閃光,亮點','small sparkle of light','small sparkles of light'],['彩虹光','rainbow-coloured light','rainbow-coloured light'],
+  ['葉子,樹葉,落葉','leaf','leaves'],['花瓣','petal','petals'],['花,花朵,小花','flower','flowers'],['樹枝','branch','branches'],['椰子樹,椰樹,棕櫚樹','palm tree','palm trees'],['樹,樹木','tree','trees'],['植物,盆栽,綠植','plant','plants'],
+  ['緞帶,絲帶','ribbon','ribbons'],['彩帶,彩紙','piece of confetti','pieces of confetti'],['星星','star','stars'],['雪花','snowflake','snowflakes'],['愛心','heart','hearts'],['氣球','balloon','balloons'],['燈籠','lantern','lanterns'],['禮物,禮物盒,禮盒','gift box','gift boxes'],['蠟燭','candle','candles'],['煙火','firework','fireworks'],
+  ['雲,雲朵','cloud','clouds'],['泡泡,氣泡','bubble','bubbles'],['水滴,水珠','water drop','water drops'],['貝殼','seashell','seashells'],['石頭,鵝卵石','pebble','pebbles'],['羽毛','feather','feathers'],['球,圓球','ball','balls'],['珍珠','pearl','pearls'],['水晶','crystal','crystals'],
+  ['拱門','arch','arches'],['窗戶,窗','window','windows'],['布幕,窗簾,布簾','curtain','curtains'],['柵欄,欄杆','fence','fences'],['山','mountain','mountains'],['海浪,波浪','wave','waves'],['楓葉','maple leaf','maple leaves'],['櫻花','cherry blossom','cherry blossoms']]
+  .map(([zh,one,many])=>({zh:zh.split(','),one,many}));
+const KEY_COLOURS=[['粉紅','pink'],['淺藍','light blue'],['深藍','deep blue'],['天藍','sky blue'],['紅','red'],['橘','orange'],['橙','orange'],['黃','yellow'],['金','golden'],['綠','green'],['藍','blue'],['紫','purple'],['棕','brown'],['咖啡','brown'],['米','cream beige'],['白','white'],['黑','black'],['灰','grey'],['銀','silver'],['透明','transparent']];
+const KEY_ADJ='(?:(?:small|tiny|little|large|big|tall|light|dark|deep|bright|pale|sky|cream|soft|thin|rounded|pink|red|orange|yellow|gold|golden|green|blue|purple|brown|beige|white|black|gr[ae]y|silver|transparent|long) )*';
+const KEY_COUNT='(?:(?:an?|the|some|a few|few|several|many|two|three|four|five|six|seven|eight) )?';
+const keyEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+let styleKeyOwn=[];      // 使用者自己取的名稱 {zh, one, many}，字典裡沒有的也能再改一次
+let styleKeyNote='';
+// 中文名稱 -> 英文。字典裡沒有的詞原樣送出，生圖模型看得懂中文
+function keyToEnglish(name){
+  const text=String(name||'').replace(/[。，,.；;！!？?"“”「」\n()#]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);
+  const known=t=>KEY_ITEMS.find(o=>o.zh.includes(t)||o.one===t.toLowerCase()||o.many===t.toLowerCase());
+  let rest=text;const adj=[];
+  for(let i=0;i<4;i++){
+    const hit=known(rest);if(hit)return {zh:text,one:[...adj,hit.one].join(' '),many:[...adj,hit.many].join(' ')};
+    const size=/^(小|大)的?(?=.)/.exec(rest),col=KEY_COLOURS.find(([z])=>new RegExp('^'+z+'色?的?.').test(rest));
+    if(size){adj.unshift(size[1]==='小'?'small':'large');rest=rest.slice(size[0].length);}
+    else if(col){adj.push(col[1]);rest=rest.replace(new RegExp('^'+col[0]+'色?的?'),'');}
+    else break;
+  }
+  return {zh:text,one:text,many:text};
+}
+function keySplit(text){const i=text.indexOf('Main colours:');return i<0?[text.trim(),'']:[text.slice(0,i).trim(),text.slice(i)];}
+const keySentences=t=>t.split(/(?<=[.!?])\s+/).filter(Boolean);
+// 描述裡的背景元素和小飾物。同一種只列一次，取第一個不是 the 開頭的
+function keyItems(text){
+  let body=keySplit(text)[0];const rows=[];
+  const all=[...styleKeyOwn.map(o=>({...o,own:true})),...KEY_ITEMS.map(o=>({zh:o.zh[0],one:o.one,many:o.many}))].sort((a,b)=>b.many.length-a.many.length);
+  for(const o of all){
+    // gold coin 也要認得只寫 coin 的描述
+    const bare=o.own?[]:/^gold (coin|ball|ingot)/.test(o.one)?[o.one.slice(5),o.many.slice(5)]:/sparkle/.test(o.one)?['sparkle of light','sparkles of light']:[];
+    const word='(?:'+[o.many,o.one,...bare].map(keyEsc).join('|')+')',edge=/^[\x00-\x7f]+$/.test(o.one)?'\\b':'';
+    const found=[...body.matchAll(new RegExp(edge+KEY_COUNT+KEY_ADJ+word+edge,'gi'))];if(!found.length)continue;
+    const m=found.find(x=>!/^the /i.test(x[0]))||found[0],np=m[0],first=np.toLowerCase().split(' ')[0];
+    const adj=np.slice(0,np.length-(new RegExp(word+'$','i').exec(np)||[''])[0].length).toLowerCase();
+    const n=KEY_NUM.indexOf(first),count=n>0?String(n):/^an?$/.test(first)&&!/^a few/i.test(np)?'1':/^(a|few|some|several|many)$/.test(first)?'few':'';
+    const col=o.own?null:KEY_COLOURS.find(([z,en])=>adj.includes(en)&&!(z==='金'&&/^金/.test(o.zh)))||(/\bgold\b/.test(adj)&&!/^金/.test(o.zh)?KEY_COLOURS.find(c=>c[0]==='金'):null);
+    rows.push({at:m.index,np,word:new RegExp(edge+KEY_ADJ+word+edge,'gi'),count,zh:o.own?o.zh:(/\b(small|tiny|little)\b/.test(adj)&&!/sparkle/.test(o.one)?'小':/\b(large|big)\b/.test(adj)?'大':'')+(col?col[0]+(col[0]==='透明'?'':'色'):'')+o.zh});
+    body=body.replace(new RegExp(edge+KEY_ADJ+word+edge,'gi'),x=>'§'.repeat(x.length)); // 認過的遮掉，palm tree 才不會又算成 tree
+  }
+  return rows.sort((a,b)=>a.at-b.at);
+}
+const keyPhrase=(o,count)=>count==='1'?(/^[aeiou]/i.test(o.one)?'an ':'a ')+o.one:count==='few'?'a few '+o.many:count?KEY_NUM[+count]+' '+o.many:o.many;
+const keyCap=t=>t.replace(/(^|[.!?]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+function styleKeyText(){return customScene.value;}
+function setStyleKeyText(text){
+  const ta=document.getElementById('styleRefTextArea');text=text.replace(/\s{2,}/g,' ').trim();
+  customScene.value=text;customScene.dispatchEvent(new Event('input'));
+  if(ta){ta.value=text;ta.dispatchEvent(new Event('input'));}
+}
+function setStyleKeyMode(part){
+  styleRefMode={...styleRefMode,...part};
+  const saved=styleRefResults.get(styleRefKey(styleRefMode.kind));if(saved)Object.assign(saved,part);
+}
+function keyColours(tail){
+  const zone=[['in the upper part','上方'],['in the middle part','中間'],['in the lower part','下方']],out=[];
+  for(const m of tail.matchAll(/(: | and |, |is |are )([a-z][a-z -]*?) \((#[0-9a-f]{6})\)/gi)){
+    const rest=tail.slice(m.index),z=/The strongest colour/.test(tail.slice(0,m.index))?'最鮮明':(zone.map(([en,zh])=>[rest.indexOf(en),zh]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0])[0]||[0,'背景'])[1];
+    out.push({start:m.index+m[1].length,length:m[2].length+m[3].length+3,hex:m[3],zone:z});
+  }
+  return out;
+}
+const keyColourText=code=>{const c=[1,3,5].map(k=>parseInt(code.slice(k,k+2),16));return styleKeyFns.brighten(styleKeyFns.colourName(...c)+' ('+code+')');};
+// 改台子：數量、種類、角度、厚薄、顏色。描述裡提到台子的句子也一起改，不然會互相矛盾
+const KEY_STAND_WORD='(?:(?:round|rectangular|square|low|wide|large|white|black|blue|red|green|pink|purple|yellow|golden|gold|gr[ae]y|flat|a|an|the|one|two|three|four|five|other) )*(?:cube|block|podium|pedestal|platform|plinth)s?';
+function setStyleStand(stand){
+  const before=styleRefMode.stand,noun=stand&&styleKeyFns.standNoun(stand.type);let [body,tail]=keySplit(styleKeyText()),surface='';
+  if(!stand)body=keySentences(body).filter(s=>!new RegExp('^(?:there (?:is|are) )?'+KEY_STAND_WORD+'\\b(?! with)','i').test(s)).join(' ')
+    .replace(new RegExp('\\s*\\b(?:behind|around|near|beside|in front of|on) '+KEY_STAND_WORD+'\\b','gi'),'').replace(new RegExp('(^|[.!?]\\s+)'+KEY_STAND_WORD+' with ','gi'),'$1There is ').replace(/\b(is|are)(?= *[.!?])/g,'$1 on the ground');
+  else{
+    const many=stand.items.length>1,colour=stand.items[0].colour,main=styleKeyFns.standColour(colour);
+    surface=many?'a group of '+noun+'s':'a '+noun+(main?', mostly '+main:'');
+    if(many&&!(before&&before.items.length>1))body=keySentences(body).filter(s=>!new RegExp('^(?:there (?:is|are) )?'+KEY_STAND_WORD+'\\b(?! with)','i').test(s)).join(' ');
+    if(!before||before.type!==stand.type||before.items.length!==stand.items.length)body=body.replace(new RegExp('\\b(?:round |rectangular |square |low )*(?:cube|block|podium|pedestal|platform|plinth)s?\\b','gi'),noun+(many?'s':''));
+    // 台子換了顏色，描述裡原本的顏色要一起換
+    if(before&&before.items[0].colour!==colour){
+      const cols='(?:white|black|blue|red|green|pink|purple|yellow|golden|gold|gr[ae]y|brown|orange)',any='(?:round |rectangular |square |low )*(?:cube|block|podium|pedestal|platform|plinth)s?',now=main.replace(/ \(.*/,'')||'plain';
+      body=body.replace(new RegExp('\\b(?:'+cols+',? )+(?='+any+'\\b)','gi'),now+' ').replace(new RegExp('(\\b'+any+' (?:is|are) (?:\\w+ )?)'+cols+'\\b','gi'),(m,a)=>a+now);
+    }
+  }
+  setStyleKeyMode({stand:stand||null,surface,close:false,layout:stand?styleKeyFns.standText(stand):'',turned:!!(stand&&stand.turn&&stand.type!=='round')});
+  setStyleKeyText(keyCap(body)+' '+tail);
+}
+function newStyleStand(type){return {type,turn:0,front:false,cut:false,slim:8,items:[{size:'main',at:'back',colour:(/#[0-9a-f]{6}/i.exec(styleRefMode.surface)||['#f0f0f0'])[0]}]};}
+// 專案檔讀回來的資料要逐項檢查
+function cleanStyleStand(d){
+  if(!d||!KEY_STAND_TYPES.some(t=>t[0]===d.type)||!Array.isArray(d.items)||!d.items.length)return null;
+  const num=(v,a,b,x)=>Number.isFinite(+v)?Math.round(clamp(+v,a,b)):x;
+  return {type:d.type,turn:num(d.turn,0,80,0),front:!!d.front,cut:!!d.cut,slim:num(d.slim,2,20,8),items:d.items.slice(0,5).map((p,i)=>({size:i&&['same','small','tiny'].includes(p?.size)?p.size:i?'small':'main',at:i&&p?.at in KEY_AT_ZH&&p.at!=='back'?p.at:i?KEY_STAND_SPOTS[i][1]:'back',colour:/^#[0-9a-f]{6}$/i.test(p?.colour)?p.colour:''}))};
+}
+function renderStyleKeys(){
+  const box=document.getElementById('refKeys');if(!box)return;
+  const show=!styleRefBusy&&styleSceneSelected()&&styleRefMode.kind==='scene'&&!!styleKeyText().trim();
+  box.classList.toggle('hidden',!show);if(!show)return;
+  document.getElementById('refArtRow').classList.add('hidden'); // 風格改在這裡選
+  const text=styleKeyText(),tail=keySplit(text)[1],d=styleRefMode.stand,other=!d&&!!styleRefMode.surface,locked=scenePodium!=='auto',dis=locked?' disabled':'';
+  const opt=(list,v)=>list.map(([k,t])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${t}</option>`).join('');
+  const light=(/Overall the scene is (bright|softly lit|fairly dark|dark)/.exec(tail)||[])[1];
+  const style=!styleRefMode.art?'photo':styleRefMode.artLines?'lines':styleRefMode.artFlat?'flat':'soft';
+  const slims=[[16,'很薄'],[8,'矮'],[5,'中等'],[3,'較厚']],slim=d&&(d.cut?'cut':d.slim),near=d&&slims.reduce((a,b)=>Math.abs(1/b[0]-1/d.slim)<Math.abs(1/a[0]-1/d.slim)?b:a)[0];
+  let h='<div class="keyHead"><b>咒語重點</b><button type="button" data-k="reset"'+(styleRefResults.get(styleRefKey('scene'))?.orig?'':' hidden')+'>還原分析結果</button></div><p class="keyHint">改了會立即更新咒語。</p>'+
+    '<div class="keySim" role="radiogroup" aria-label="和參考圖的相似度">'+[['high','相似度高','貼近參考圖'],['mid','相似度中等','加入幾樣新元素'],['low','相似度低','只留主題和色系']].map(([k,t,n])=>`<button type="button" role="radio" data-k="similar" data-i="${k}" aria-checked="${styleSimilar()===k}">${t}<span>${n}</span></button>`).join('')+'</div>';
+  h+='<fieldset><legend>台子</legend>'+(locked?'<p class="keyHint">「展台」已經選了別的款式。改回「依風格」，這裡才能修改。</p>':'')+
+    `<div class="keyGrid"><label>種類<select data-k="type"${dis}>${other?`<option value="keep" selected>照參考圖${styleRefMode.close?'（近景桌面）':''}</option>`:''}<option value="none"${!d&&!other?' selected':''}>沒有台子</option>${opt(KEY_STAND_TYPES,d&&d.type)}</select></label>`+
+    (d?`<label>數量<select data-k="count"${dis}>${opt([1,2,3,4,5].map(n=>[n,n+' 個']),d.items.length)}</select></label>`+
+      (d.type==='round'?'':`<label>轉幾度<span class="keyUnit"><input type="number" data-k="turn" min="0" max="80" step="5" value="${d.turn}"${dis}>度</span></label>`)+
+      `<label>厚薄<select data-k="slim"${dis}>${opt([...slims.map(([v,t])=>[v===near?d.slim:v,t]),['cut','延伸出畫面下緣']],slim)}</select></label>`:'')+'</div>'+
+    (d&&d.type!=='round'?'<p class="keyHint">0 度是正面，45 度是轉角正對你。</p>':'')+
+    (d?'<div class="keyColours">'+d.items.map((p,i)=>`<label>${d.items.length===1?'顏色':KEY_AT_ZH[p.at]}<input type="color" data-k="standColour" data-i="${i}" value="${p.colour||'#f0f0f0'}"${dis}></label>`).join('')+'</div>':'')+'</fieldset>';
+  const cols=keyColours(tail);
+  if(cols.length)h+='<fieldset><legend>背景顏色</legend><div class="keyColours">'+cols.map((c,i)=>`<label>${c.zone}${cols.filter(x=>x.zone===c.zone).length>1?' '+(cols.slice(0,i+1).filter(x=>x.zone===c.zone).length):''}<input type="color" data-k="colour" data-i="${i}" value="${c.hex}"></label>`).join('')+'</div></fieldset>';
+  h+=`<fieldset><legend>風格和光線</legend><div class="keyGrid"><label>風格<select data-k="style">${opt([['photo','真實照片'],['soft','插畫：柔和漸層'],['flat','插畫：平塗色塊'],['lines','插畫：有描邊']],style)}</select></label>`+(light?`<label>明暗<select data-k="light">${opt(KEY_LIGHT,light)}</select></label>`:'')+'</div></fieldset>';
+  const rows=keyItems(text),counts=[['','不指定'],...[1,2,3,4,5,6,7,8].map(n=>[n,n+' 個']),['few','幾個']];
+  h+='<fieldset><legend>背景元素和小飾物</legend>'+(rows.length?rows.map((r,i)=>`<div class="keyRow"><input type="text" data-k="item" data-i="${i}" list="refKeyList" maxlength="30" value="${smartEscape(r.zh)}" aria-label="名稱"><select data-k="itemCount" data-i="${i}" aria-label="${smartEscape(r.zh)}的數量">${opt(counts,r.count)}</select><button type="button" data-k="itemDel" data-i="${i}" aria-label="刪除${smartEscape(r.zh)}">刪除</button></div>`).join(''):'<p class="keyHint">沒有認出小飾物，可以自己新增。</p>')+
+    '<div class="keyRow"><input type="text" id="refKeyNew" list="refKeyList" maxlength="30" placeholder="例如：粉紅色氣球" aria-label="新增小飾物"><select id="refKeyNewCount" aria-label="新增的數量">'+opt(counts,'3')+'</select><button type="button" data-k="itemAdd">新增</button></div>'+
+    '<datalist id="refKeyList">'+KEY_ITEMS.map(o=>`<option value="${o.zh[0]}">`).join('')+'</datalist>'+(styleKeyNote?`<p class="keyHint warn" role="status">${smartEscape(styleKeyNote)}</p>`:'')+'</fieldset>';
+  if(box.dataset.html===h)return;
+  const f=box.contains(document.activeElement)?document.activeElement:null,key=f&&(f.id?'#'+f.id:`[data-k="${f.dataset.k}"]`+(f.dataset.i?`[data-i="${f.dataset.i}"]`:''));
+  box.dataset.html=h;box.innerHTML=h;
+  if(key)box.querySelector(key)?.focus({preventScroll:true});
+}
+function changeStyleKey(k,i,value){
+  const text=styleKeyText(),[body,tail]=keySplit(text),d=styleRefMode.stand,edit=part=>setStyleStand({...d,...part});
+  const saved=styleRefResults.get(styleRefKey('scene'));styleKeyNote='';
+  if(k==='type'){if(value!=='keep')setStyleStand(value==='none'?null:d?{...d,type:value}:newStyleStand(value));}
+  else if(k==='count'){const n=+value,free=KEY_STAND_SPOTS.slice(1).filter(s=>!d.items.some(p=>p.at===s[1]));edit({items:Array.from({length:n},(_,j)=>d.items[j]||{size:free[j-d.items.length][0],at:free[j-d.items.length][1],colour:d.items[d.items.length-1].colour})});}
+  else if(k==='turn'){const v=Math.round(clamp(+value||0,0,80));edit({turn:v<8?0:v,front:v<8});}
+  else if(k==='slim')edit(value==='cut'?{cut:true}:{cut:false,slim:+value});
+  else if(k==='standColour')edit({items:d.items.map((p,j)=>j===i?{...p,colour:value}:p)});
+  else if(k==='colour'){const c=keyColours(tail)[i];if(c)setStyleKeyText(body+' '+tail.slice(0,c.start)+keyColourText(value)+tail.slice(c.start+c.length));}
+  else if(k==='light')setStyleKeyText(body+' '+tail.replace(/Overall the scene is (?:bright|softly lit|fairly dark|dark)/,'Overall the scene is '+value));
+  else if(k==='style')setStyleKeyMode({art:value!=='photo',artLines:value==='lines',artFlat:value==='flat'||value==='lines'});
+  else if(k==='item'||k==='itemCount'||k==='itemDel'){
+    const r=keyItems(text)[i];if(!r)return;
+    let next=body;
+    if(k==='itemDel'||(k==='item'&&!value.trim())){
+      const np=keyEsc(r.np);
+      next=keySentences(body).map(s=>{
+        if(!new RegExp(r.word.source,'i').test(s))return s;
+        const t=s.replace(new RegExp('\\s*,?\\s*\\b(?:with|and) '+np+'(?: on (?:the (?:right|left|top)(?: side)?|(?:either|each) side|both sides))?(?=[.,\\s])','i'),'');
+        return t!==s&&!new RegExp(r.word.source,'i').test(t)?t:'';
+      }).filter(Boolean).join(' ');
+    }else if(k==='itemCount'){
+      const all=styleKeyOwn.find(o=>o.zh===r.zh)||keyToEnglish(r.zh);next=body.replace(r.np,keyPhrase(all,value));
+    }else{
+      const o=keyToEnglish(value);if(o.one===o.zh)styleKeyOwn=[...styleKeyOwn.filter(x=>x.zh!==o.zh),o];
+      const at=body.indexOf(r.np),put=t=>t.replace(new RegExp(r.word.source,'gi'),x=>/s$/i.test(x)&&!/ss$/i.test(x)?o.many:o.one);
+      next=put(body.slice(0,at))+keyPhrase(o,r.count)+put(body.slice(at+r.np.length));
+    }
+    setStyleKeyText(keyCap(next)+' '+tail);
+  }
+  else if(k==='itemAdd'){
+    const o=keyToEnglish(value.name);if(!o.zh)return;
+    if(o.one===o.zh)styleKeyOwn=[...styleKeyOwn.filter(x=>x.zh!==o.zh),o];
+    const line='There '+(value.count==='1'?'is ':'are ')+keyPhrase(o,value.count)+' near the left and right sides.';
+    if(analyzeCustomNotes(line).dropped.length)styleKeyNote='「'+o.zh+'」可能會改到商品，沒有加入。請換個說法。';
+    else setStyleKeyText((body+' '+line).trim()+' '+tail);
+  }
+  else if(k==='reset'&&saved?.orig){styleKeyOwn=[];const o=saved.orig;setStyleKeyMode(o.mode);setStyleKeyText(o.caption);}
+  if(k==='item'&&analyzeCustomNotes(styleKeyText()).dropped.some(x=>x.text.includes(keyToEnglish(value).one)))styleKeyNote='「'+value+'」可能會改到商品，這一句不會寫進咒語。請換個說法。';
+  syncStyleRefUI();leftChanged();
+}
+document.getElementById('refKeys')?.addEventListener('change',e=>{
+  e.stopPropagation();const t=e.target;if(!t.dataset.k)return;
+  changeStyleKey(t.dataset.k,+t.dataset.i||0,t.value);
+});
+document.getElementById('refKeys')?.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-k]');if(!b)return;
+  if(b.dataset.k==='similar'){setStyleKeyMode({similar:b.dataset.i});syncStyleRefUI();leftChanged();return;}
+  changeStyleKey(b.dataset.k,+b.dataset.i||0,b.dataset.k==='itemAdd'?{name:document.getElementById('refKeyNew').value,count:document.getElementById('refKeyNewCount').value}:'');
+});
+document.getElementById('refKeys')?.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='refKeyNew'&&!e.isComposing){e.preventDefault();e.currentTarget.querySelector('[data-k="itemAdd"]').click();}
+});
 document.getElementById('styleRefCancelBtn')?.addEventListener('click', () => {
   styleRefRun++;styleRefBusy=false;
   document.getElementById('styleRefLoadingOverlay')?.classList.add('hidden');
@@ -4797,7 +5181,7 @@ document.getElementById('styleRefCancelBtn')?.addEventListener('click', () => {
 document.getElementById('styleRefClearBtn')?.addEventListener('click', () => {
   resetStyleRefRuns();
   styleRefFile = null;
-  styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false,artLines:false,artFlat:false,close:false};
+  styleRefMode={kind:'product',surface:'',attach:true,clean:false,plate:'',art:false,artLines:false,artFlat:false,close:false,layout:'',turned:false,stand:null,similar:'high'};
   document.getElementById('styleRefPreviewWrap')?.classList.add('hidden');
   const ta = document.getElementById('styleRefTextArea'); if(ta) ta.value = '';
   const img = document.getElementById('styleRefPreviewImg'); if(img) img.src = '';
@@ -7182,7 +7566,7 @@ async function restoreLayoutState(data){
   const refMode=data.styleRefMode||{};
   resetStyleRefRuns();
   styleRefMode={kind:refMode.kind==='scene'?'scene':'product',surface:typeof refMode.surface==='string'?refMode.surface.slice(0,200):'',attach:!!refMode.attach,
-    clean:!!refMode.clean,plate:typeof refMode.plate==='string'&&/^data:image\/(?:jpeg|png);base64,/.test(refMode.plate)?refMode.plate:'',art:!!refMode.art,artLines:!!refMode.artLines,artFlat:!!refMode.artFlat,close:!!refMode.close};
+    clean:!!refMode.clean,plate:typeof refMode.plate==='string'&&/^data:image\/(?:jpeg|png);base64,/.test(refMode.plate)?refMode.plate:'',art:!!refMode.art,artLines:!!refMode.artLines,artFlat:!!refMode.artFlat,close:!!refMode.close,layout:typeof refMode.layout==='string'?refMode.layout.slice(0,1600):'',turned:!!refMode.turned,stand:cleanStyleStand(refMode.stand),similar:['mid','low'].includes(refMode.similar)?refMode.similar:'high'};
   syncStyleRefUI();
   document.querySelector('.stageShell').style.aspectRatio=selectedCanvasRatio;
   stage.style.aspectRatio=selectedCanvasRatio;

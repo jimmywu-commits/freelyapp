@@ -11,7 +11,7 @@ const INDEX = fileURLToPath(new URL('index.html', root)), TESTER = fileURLToPath
 const NAMES = ['sanitizeCustomPromptText', 'NOTE_PRODUCT', 'NOTE_RULES', 'analyzeCustomNotes', 'scopedNotes', 'getSceneText', 'getStyleRefText', 'STYLE_LIB_URL', 'CAPTIONER_WORKER_SRC',
   'applyCaptionToCustomScene', 'styleRefDownloadName', 'genBackgroundPrompt', 'productZone', 'getPurposeText', 'purposes', 'PODIUM_OPTIONS', 'PODIUM_TEXT', 'effectivePodium', 'getSafeZone', 'getOutputSize',
   'clamp', 'lights', 'keyLightText', 'keyLightValue', 'KEY_LIGHT_TEXT', 'customLightAngle', 'lightTextFromAngle', 'lightSector', 'KEY_LIGHT_SECTORS', 'SLAB_IMAGE_URL',
-  'styleSceneActive', 'styleSceneSelected', 'styleSurfaceText', 'styleCloseOn', 'styleCloseText', 'stylePlateReady', 'styleAttachOn', 'styleArtOn', 'styleArtText', 'STYLE_LABEL_ZH'];
+  'styleSceneActive', 'styleSceneSelected', 'styleSurfaceText', 'styleCloseOn', 'styleCloseText', 'styleLayoutText', 'styleSimilar', 'stylePlateReady', 'styleAttachOn', 'styleArtOn', 'styleArtText', 'STYLE_LABEL_ZH'];
 const SELECTS = ['lens', 'angle']; // 鏡頭和視角的選單，測試頁取第一個選項當預設值
 
 function fail(message) { console.error('沒有更新：' + message); process.exit(1); }
