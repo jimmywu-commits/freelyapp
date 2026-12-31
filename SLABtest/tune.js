@@ -34,6 +34,8 @@ function build(){
       const mode={kind:'scene',attach:false,clean:false,plate:'',similar:'high',surface:r.surface,close:r.close,layout:r.layout,turned:r.turned,stand:r.stand,art:r.art,artLines:r.artLines,artFlat:r.artFlat};
       const orig={caption:r.caption,mode:{surface:r.surface,close:r.close,layout:r.layout,turned:r.turned,stand:r.stand,art:r.art,artLines:r.artLines,artFlat:r.artFlat}};
       styleRefMode={...mode,...(s?s.mode:{})};styleKeyOwn=s&&s.own||[];styleKeyNote='';
+      // 以前記下的設定沒有台子細節，用現在的分析結果補上
+      const d=styleRefMode.stand;if(s&&d&&r.stand&&r.stand.trim&&!d.trim)styleRefMode={...styleRefMode,layout:styleKeyFns.standText({...d,trim:r.stand.trim}),stand:{...d,trim:r.stand.trim}};
       styleRefResults.set('scene',{...r,orig});put(s?s.caption:r.caption);renderStyleKeys();
     },
     state:()=>JSON.parse(JSON.stringify({mode:styleRefMode,caption:caption(),own:styleKeyOwn})),
@@ -67,8 +69,8 @@ function fields(){
   out.push(['小飾物',items.join('、')||'無']);return out;
 }
 function diff(){
-  const now=fields(),was=new Map(base),is=new Map(now),list=now.filter(([k,v])=>was.get(k)!==v).map(([k,v])=>k+'：'+(was.has(k)?was.get(k)+' → ':'')+v);
-  if(is.get('台子種類')!=='沒有台子')base.filter(([k])=>!is.has(k)&&k!=='台子角度').forEach(([k])=>list.push(k+'：拿掉'));
+  const now=fields(),was=new Map(base),is=new Map(now),list=now.filter(([k,v])=>was.get(k)!==v&&(was.has(k)||!k.endsWith('顏色')||k==='側面顏色'||k==='台緣顏色')).map(([k,v])=>k+'：'+(was.has(k)?was.get(k)+' → ':'')+v);
+  if(is.get('台子種類')!=='沒有台子')base.filter(([k])=>!is.has(k)&&k!=='台子角度'&&!k.endsWith('顏色')).forEach(([k])=>list.push(k+'：拿掉'));
   if(!list.length&&$('tuneScene').value.trim()!==refs[db.ref].caption.trim())list.push('手動改了英文描述');
   return list;
 }

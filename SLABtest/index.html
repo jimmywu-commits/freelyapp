@@ -9,7 +9,7 @@ img{max-width:100%;border-radius:4px}.att{max-height:110px}.m{margin:0 0 6px;col
 <h1>S.LAB 比對表</h1><ol><li>S.LAB 選 Gemini 3 Pro Image，比例選 1:1，每次都用同樣的設定。</li><li>純背景（01 到 03）：貼 C 的新咒語，不附圖，各生成兩次，存成 01-C1.png、01-C2.png，和 A 比較。</li><li>02 和 03 請改用 E 的咒語，不附圖，各生成兩次，存成 02-E1.png、02-E2.png、03-E1.png、03-E2.png。C、D 留著對照。</li><li>有商品（04 到 06）：貼 B 的咒語，再附上指定的底圖，存成 04-B.png。</li><li>04 請用 C 的咒語加底圖，生成兩次，存成 04-C1.png、04-C2.png。</li><li>新圖 07 到 12 都是純背景：貼 A 的咒語，不附圖，各生成兩次，存成 07-A1.png、07-A2.png，依此類推。</li><li><b>這次要測</b>：用下面的「調整測試」。08 的 C 還沒有圖，有空再補，存成 08-C1.png、08-C2.png。01 的 D 可以選做。</li><li>每次都開新的生成，取第一張，不要挑圖，存進「生成結果」資料夾後重新整理。</li><li>評分 1 是最差，5 是最好。評分存在這個瀏覽器裡。</li></ol><p><button id="cp">複製全部評分</button></p>
 <section id="tune"><h2>調整測試<small>改中文欄位，直接拿到新咒語，每次都留下紀錄</small></h2>
 <p id="tuneWait">讀取中…</p><div id="tuneBody" hidden>
-<ol><li>選一張參考圖，修改欄位。</li><li>按「複製咒語」，到 S.LAB 貼上，不要附圖。</li><li>把生成的圖用紀錄的編號存進「生成結果」，例如 11-T1.png，再重新整理。</li></ol>
+<ol><li>選一張參考圖，修改欄位。台子的亮線、光圈、材質在「台子細節」。</li><li>按「複製咒語」，到 S.LAB 貼上，不要附圖。</li><li>把生成的圖用紀錄的編號存進「生成結果」，例如 11-T1.png，再重新整理。</li></ol>
 <div id="tuneRefs" role="group" aria-label="選參考圖"></div>
 <div class="tuneGrid"><div><div id="refKeys" class="refKeys" aria-label="咒語重點"></div><div id="refArtRow" hidden></div><textarea id="styleRefTextArea" hidden></textarea></div>
 <div><h3>參考圖</h3><img id="tuneRefImg" src="data:," alt=""><p id="tuneDiff"></p><p id="tuneWarn" role="status"></p><p><button type="button" id="tuneAdd">複製咒語</button></p><p id="tuneMsg" class="m" role="status"></p>

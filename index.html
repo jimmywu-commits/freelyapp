@@ -368,6 +368,7 @@ button:disabled{cursor:not-allowed;background:#2a2f3d!important;color:#6b7383!im
 .refKeys label{margin:0;color:#c9d2e0;font-size:12px;font-weight:600}
 .refKeys .keyGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .refKeys select,.refKeys input[type=text],.refKeys input[type=number]{width:100%;min-width:0;margin:3px 0 0;padding:7px 8px;font-size:13px}
+.refKeys .keySub{margin:12px 0 4px;color:#c9d2e0;font-size:12px;font-weight:800}
 .refKeys .keyUnit{display:flex;align-items:center;gap:6px}
 .refKeys .keyColours{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .refKeys .keyColours label{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:44px}
@@ -3677,7 +3678,7 @@ function podiumAiText(many,them,it){
 }
 function genBackgroundPrompt(snapshot=getLayoutSnapshot()){
   if(!snapshot.products.length)return '請先上傳商品並在中間編輯器完成排版，再複製背景咒語。';
-  const z=productZone(snapshot),wallLine=Math.max(z.top,z.bottom-8),pod=effectivePodium(),refScene=styleSceneSelected(),podText=PODIUM_TEXT[pod]||styleSurfaceText(),hasPodium=!!podText,close=!PODIUM_TEXT[pod]&&styleCloseOn(),layout=PODIUM_TEXT[pod]?'':styleLayoutText(),
+  const z=productZone(snapshot),wallLine=Math.max(z.top,z.bottom-8),pod=effectivePodium(),refScene=styleSceneSelected(),podText=PODIUM_TEXT[pod]||styleSurfaceText(),hasPodium=!!podText,close=!PODIUM_TEXT[pod]&&styleCloseOn(),layout=PODIUM_TEXT[pod]?'':styleLayoutText(),trim=/Draw these stand details/.test(layout),
     margin=refScene?'the left and right sides':'the edges and corners'; // 有參考圖時不提角落，不然 AI 會在四角加花紋
   const view={
     'front-facing eye-level composition':'eye level, looking straight ahead',
@@ -3697,10 +3698,10 @@ function genBackgroundPrompt(snapshot=getLayoutSnapshot()){
     close
       ? 'SURFACE: '+podText.replace(/^a/,'A')+(podText.includes(',')?',':'')+' fills the foreground, seen close up. Its far edge crosses the picture at about '+Math.max(z.top,z.bottom-12)+'% of the image height (measured from the top)'+(/\bround\b/.test(podText)?' as one wide, gentle curve, highest in the middle and leaving the picture at the left and right edges at about '+Math.min(96,z.bottom+3)+'%':'')+'. The table top is much wider than the picture: it runs out of the left, right and bottom edges, so its full outline, its front edge and its sides are never visible. It is a bare, smooth table top, with no tablecloth and no draped fabric. The products will be placed standing on it later at about '+z.bottom+'% of the height, so keep the middle of the table top plain, empty and evenly lit. Above the table top, the area from '+z.left+'% to '+z.right+'% of the width stays open background. Place decorations only near '+margin+' of the frame.'
       : hasPodium
-      ? (PODIUM_TEXT[pod]?'PODIUM: ':'SURFACE: ')+podText.replace(/^a/,'A')+(!PODIUM_TEXT[pod]&&podText.includes(',')?',':'')+''+(/^a group of/.test(podText)?' stands in the middle. The flat top of the main one':' stands in the middle. Its flat top surface')+' is at about '+z.bottom+'% of the image height and spans about '+Math.max(0,z.left-6)+'%–'+Math.min(100,z.right+6)+'% of the width (measured from the top-left); the products will be placed standing on it later, so keep that top surface plain, empty and evenly lit. '+(PODIUM_TEXT[pod]?'Above the podium, the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height stays open backdrop':'Above it there is only the same continuous background as everywhere else, with no panel, frame, window or lighter rectangle')+'. '+(layout?'STAND LAYOUT: '+layout.replace(/^./,c=>c.toUpperCase())+'. ':'')+'Place decorations only near '+margin+' of the frame, never on the '+(PODIUM_TEXT[pod]?'podium':'surface')+'.'
+      ? (PODIUM_TEXT[pod]?'PODIUM: ':'SURFACE: ')+podText.replace(/^a/,'A')+(!PODIUM_TEXT[pod]&&podText.includes(',')?',':'')+''+(/^a group of/.test(podText)?' stands in the middle. The flat top of the main one':' stands in the middle. Its flat top surface')+' is at about '+z.bottom+'% of the image height and spans about '+Math.max(0,z.left-6)+'%–'+Math.min(100,z.right+6)+'% of the width (measured from the top-left); the products will be placed standing on it later, so keep that top surface '+(trim?'empty and clean':'plain, empty and evenly lit')+'. '+(PODIUM_TEXT[pod]?'Above the podium, the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height stays open backdrop':'Above it there is only the same continuous background as everywhere else, with no panel, frame, window or lighter rectangle')+'. '+(layout?'STAND LAYOUT: '+layout.replace(/^./,c=>c.toUpperCase())+'. ':'')+'Place decorations only near '+margin+' of the frame, never on the '+(PODIUM_TEXT[pod]?'podium':'surface')+'.'
       : 'KEEP THE MIDDLE OPEN: the products will later stand in the area from '+z.left+'% to '+z.right+'% of the width and '+z.top+'% to '+z.bottom+'% of the height (measured from the top-left), resting on the floor at about '+z.bottom+'% of the height. In that area show only the same '+(refScene?'ground and background':'floor and back wall')+' that surround it — same colour, texture and light, nothing added. Place any decorations near '+margin+' of the frame, outside that area.',
     hasPodium&&!close
-      ? 'LOCK — THE '+(PODIUM_TEXT[pod]?'PODIUM IS':'STANDS ARE')+' PART OF THE BACKGROUND, NOT THE SUBJECT: this picture is a backdrop, so '+(PODIUM_TEXT[pod]?'the podium stays':'the stands stay')+' low, plain and quiet.'+(pod==='steps'?'':' No part rises above the line at '+Math.max(0,z.bottom-7)+'% of the image height (measured from the top); everything above that line is only open background.')+' Wide and low, never a tower, column, pillar, tall cube or high pedestal, and never a dramatic hero object. If another proportion conflicts with this limit, make the '+(PODIUM_TEXT[pod]?'podium':'stands')+' lower.':'',
+      ? 'LOCK — THE '+(PODIUM_TEXT[pod]?'PODIUM IS':'STANDS ARE')+' PART OF THE BACKGROUND, NOT THE SUBJECT: this picture is a backdrop, so '+(PODIUM_TEXT[pod]?'the podium stays':'the stands stay')+(trim?' low and quiet.':' low, plain and quiet.')+(pod==='steps'?'':' No part rises above the line at '+Math.max(0,z.bottom-7)+'% of the image height (measured from the top); everything above that line is only open background.')+' Wide and low, never a tower, column, pillar, tall cube or high pedestal, and never a dramatic hero object. If another proportion conflicts with this limit, make the '+(PODIUM_TEXT[pod]?'podium':'stands')+' lower.'+(trim?' Only the height and size are limited: the light, rim and material details in STAND LAYOUT must still be there, sharp and clearly visible.':''):'',
     close
       ? 'BEHIND THE TABLE TOP: no floor, no table legs and no space in front of the table are visible. The setting described in SCENE begins right behind the far edge and is seen close, so its main elements are large and reach across the frame.'+(/\b(sky|clouds?|horizon)\b/i.test(getSceneText().replace(/sky blue/gi,''))?'':' There is no open sky: that setting fills the picture right up to the top edge.')
       : refScene
@@ -4287,6 +4288,7 @@ const CAPTIONER_WORKER_SRC = [
   "  const whole = s.filter((p) => p.box[3] <= view.height - 4), lean = pose.turned ? pose.lean : 0.09;",
   "  const thick = Math.min(0.3, Math.max(0.05, ...whole.map((p) => (p.box[3] - p.box[1]) / (p.box[2] - p.box[0]) - lean)));",
   "  const stand = { type: found.round ? 'round' : noun === 'cube' || noun === 'block' ? noun : 'square', turn: pose.turned ? Math.min(60, Math.max(30, pose.yaw)) : 0, front: false, cut: whole.length < s.length, slim: Math.round(1 / thick), items };",
+  "  const trim = measureTrim(view, main.box); if(trim) stand.trim = trim;",
   "  return { text: standText(stand), count: s.length, turned: !!pose.turned, stand };",
   "}",
   "// 幾乎沒有彩度的直接叫灰，不然陰影面會被叫成淺橘色",
@@ -4297,6 +4299,50 @@ const CAPTIONER_WORKER_SRC = [
   "}",
   "function standNoun(type){ return { round: 'round podium', square: 'rectangular podium', cube: 'cube', block: 'block' }[type] || 'podium'; }",
   "// 台子的資料 -> 咒語。主程式改了「咒語重點」也用這一份",
+  "// 台子的細節，全部從像素量：檯面前緣的亮線（edge）、地上的光圈（ring）、台子後方往上的光（beam）、側面的顏色（side）",
+  "function measureTrim(view, box){",
+  "  const W = view.width, H = view.height, px = view.getContext('2d').getImageData(0, 0, W, H).data, [x1, y1, x2, y2] = box, bw = x2 - x1, bh = y2 - y1;",
+  "  const lum = (x, y) => { const i = (y * W + x) * 4; return 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; }, mid = (v) => v.sort((a, b) => a - b)[v.length >> 1];",
+  "  const reach = Math.max(4, Math.round(bw * 0.05)), from = Math.round(x1 + bw * 0.3), to = Math.round(x1 + bw * 0.7), top = Math.max(1, Math.round(y1 + bh * 0.15)), end = Math.min(H - 2, Math.round(y2 + bw * 0.08)), tracks = [];",
+  "  for(let x = from; x < to; x++){",
+  "    const p = []; for(let y = 0; y < H; y++) p.push((lum(Math.max(0, x - 1), y) + lum(x, y) + lum(Math.min(W - 1, x + 1), y)) / 3);",
+  "    for(let y = top; y <= end; y++){",
+  "      if(!(p[y] >= p[y - 1] && p[y] > p[y + 1])) continue;",
+  "      const up = p[y] - Math.min(...p.slice(Math.max(0, y - reach), y)), down = p[y] - Math.min(...p.slice(y + 1, y + 1 + reach));",
+  "      if(Math.min(up, down) < 12 || Math.max(up, down) < 50) continue;",
+  "      const t = tracks.find((o) => x - o.x <= 4 && x > o.x && Math.abs(y - o.y) <= 2);",
+  "      if(t){ t.x = x; t.y = y; t.at.push([x, y, up, down, p[y]]); } else tracks.push({ x, y, at: [[x, y, up, down, p[y]]] });",
+  "    }",
+  "  }",
+  "  const lines = tracks.filter((t) => t.at.length >= (to - from) * 0.7).map((t) => ({ at: t.at, y: mid(t.at.map((a) => a[1])), up: mid(t.at.map((a) => a[2])), down: mid(t.at.map((a) => a[3])), light: mid(t.at.map((a) => a[4])),",
+  "    colour: hex([0, 1, 2].map((k) => mid(t.at.map((a) => px[(a[1] * W + a[0]) * 4 + k])))) })).sort((a, b) => a.y - b.y);",
+  "  const glows = (l) => Math.min(l.up, l.down) >= 80 && l.light >= 130, rim = lines.find((l) => l.y < y2 - bh * 0.08 && (glows(l) || l.down >= 60));",
+  "  if(!rim) return null;",
+  "  const ring = glows(rim) && lines.find((l) => l !== rim && glows(l) && l.y > rim.y + bw * 0.04), foot = ring ? ring.y : Math.min(H - 1, y2), t = { edge: glows(rim) ? 'glow' : 'line', edgeColour: rim.colour };",
+  "  if(ring) t.ring = true;",
+  "  // 側面和檯面差很多時才寫。取亮線和底部中間那一段",
+  "  const pick = (d) => rim.at.map(([x, y]) => { const i = (Math.min(H - 1, Math.max(0, Math.round(y + d))) * W + x) * 4; return [px[i], px[i + 1], px[i + 2]]; }), tone = (list) => [0, 1, 2].map((k) => mid(list.map((c) => c[k]))), bright = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];",
+  "  const side = tone(pick(Math.max(2, (foot - rim.y) * 0.5))), face = tone(pick(-Math.max(3, (rim.y - y1) * 0.4)));",
+  "  if(Math.abs(bright(side) - bright(face)) > 50) t.side = hex(side);",
+  "  if(t.edge === 'glow'){",
+  "    const band = (a, b) => { let sum = 0, n = 0; for(let y = Math.max(0, Math.round(y1 - bw * a)); y < y1 - bw * b; y++) for(let x = Math.round(x1 + bw * 0.2); x < x1 + bw * 0.8; x++){ sum += lum(x, y); n++; } return n ? sum / n : 0; };",
+  "    if(band(0.14, 0.02) - band(0.5, 0.36) >= 10) t.beam = true;",
+  "  }",
+  "  return t;",
+  "}",
+  "const TRIM_FINISH = { matte: 'has a smooth, matte surface', gloss: 'has a glossy surface with soft reflections', metal: 'is polished metal with bright vertical bands of reflected light', wood: 'is natural wood with a visible grain', marble: 'is polished marble with soft veins', stone: 'is rough natural stone', glass: 'is translucent frosted glass' };",
+  "// 把台子的細節寫成句子。分析和「咒語重點」共用",
+  "function trimText(d){",
+  "  const t = d.trim; if(!t) return '';",
+  "  const many = d.items.length > 1, noun = standNoun(d.type), it = many ? 'each ' + noun : 'the ' + noun, c = standColour(t.edgeColour) || 'white', out = [];",
+  "  if(TRIM_FINISH[t.finish]) out.push(it.replace(/^./, (x) => x.toUpperCase()) + ' ' + TRIM_FINISH[t.finish]);",
+  "  if(t.edge === 'glow') out.push('A thin, continuous line of glowing light, ' + c + ' at its core with a soft glow in the colour of the stand around it, runs along the rim of the top of ' + it + ', like a light strip, and the top surface glows softly in its own colour, a little lighter toward the rim');",
+  "  else if(t.edge === 'line') out.push('A thin, crisp highlight, ' + c + ', follows the front rim of the top of ' + it);",
+  "  if(t.side) out.push('The side of ' + it + ' is ' + standColour(t.side) + ', clearly different from the top');",
+  "  if(t.ring) out.push('On the floor, a ' + (t.edge === 'glow' ? 'second thin ring of the same glowing light' : 'thin ring of glowing light') + ' circles the foot of ' + (many ? 'the group' : it) + ', with a soft halo of light on the floor around it');",
+  "  if(t.beam) out.push('Behind ' + (many ? 'them' : 'it') + ', a faint curtain of soft vertical light rises from the floor and fades out quickly');",
+  "  return out.length ? out.join('. ') + '. Draw these stand details sharp and clearly visible' : '';",
+  "}",
   "function standText(d){",
   "  const out = [], noun = standNoun(d.type), n = d.items.length, one = n === 1;",
   "  if(!one){",
@@ -4312,6 +4358,7 @@ const CAPTIONER_WORKER_SRC = [
   "  else if(d.front && d.type !== 'round') out.push((one ? 'The ' + noun + ' faces' : 'All of them face') + ' the camera straight on: the front face is parallel to the picture and its front edges are horizontal');",
   "  if(d.cut) out.push('The front ' + (one ? 'and sides run' : 'ones run') + ' out of the bottom edge of the picture, so only the upper part is visible and the feet are never shown');",
   "  else out.push((one ? 'The ' + noun + ' is low and flat like a slab: its' : 'They are all low and flat like slabs: even the main one’s') + ' visible side is only about 1/' + d.slim + ' as high as ' + (one ? 'it is wide' : 'its own width'));",
+  "  const trim = trimText(d); if(trim) out.push(trim);",
   "  return out.join('. ');",
   "}",
   "async function lookAtSurface(view, full, surface, RawImage, pipe){",
@@ -4709,7 +4756,9 @@ const CAPTIONER_WORKER_SRC = [
   "    if(ref.stands && ref.stands.rainbow) clean = [...clean.split(/(?<=[.!?])\\s+/).filter((s) => !/\\b(?:lines?|windows?|lights?(?! (?:blue|green|gr[ae]y|pink|brown|purple|yellow|orange)))\\b/i.test(s)), 'Soft, thin streaks of rainbow-coloured light, like sunlight split by a glass prism, fall across the plain smooth wall, with faint soft shadows around them.'].filter(Boolean).join(' ');",
   "  }",
   "  // 明亮的場景裡，模型說的星星其實是閃光，照寫會畫出一顆大星星",
-  "  if(/Overall the scene is bright/.test(m.text)) clean = clean.replace(/\\b(?:an? )?(?:(?:few|small|tiny|bright|white|shiny|gold|golden) )*stars?\\b(?!-|\\s+shape)/gi, 'a few small sparkles of light').replace(/\\bThere is a few\\b/g, 'There are a few').replace(/(^|[.!?]\\s+)a few/g, '$1A few');",
+  "  const twinkle = (t) => t.replace(/\\b(?:an? )?(?:(?:few|small|tiny|bright|white|shiny|gold|golden) )*stars?\\b(?!-|\\s+shape)/gi, 'a few small sparkles of light').replace(/\\bThere is a few\\b/g, 'There are a few').replace(/(^|[.!?]\\s+)a few/g, '$1A few');",
+  "  if(/Overall the scene is bright/.test(m.text)) clean = twinkle(clean);",
+  "  else clean = clean.split(/(?<=[.!?])\\s+/).map((t) => /\\bstars?\\b[^.]*\\b(?:podium|platform|pedestal|stage|cube|block|plinth)s?\\b/i.test(t) ? twinkle(t) : t).join(' '); // 台子周圍的星星也是閃光，不是天上的星星",
   "  if(view.close) clean = clean.replace(/\\b(table|counter)(?: (?:is|sits|stands))?(?: sitting| standing| placed)? on (?=(?:a|an|the)\\b)/i, '$1 top seen close up, on ').replace(/\\bin front of (?=(?:the|a) (?:\\w+ )?(?:fence|railing|window|wall)\\b)/gi, 'behind '); // 近景的前面只有桌面，模型有時會把背景寫反",
   "  if(layout.stand && layout.count === 1) layout.stand.items[0].colour = (/#[0-9a-f]{6}/.exec(m.surface) || [layout.stand.items[0].colour])[0];",
   "  return { kind, reason: '', precise, fellBack, raw, close: view.close, layout: layout.text, turned: layout.turned, stand: layout.stand, art: ART_WORDS.test(raw), ...measureArt(ref.scaled), objects, products: ref.products || [], copy: ref.copy || [],",
@@ -4984,13 +5033,15 @@ document.getElementById('styleRefTextArea')?.addEventListener('input', e => {
 // 只用在純背景。台子的資料在 styleRefMode.stand；顏色、光線、背景元素直接讀寫「自訂場景」的英文描述，
 // 所以手動改英文描述時，這裡也會跟著變。組台子句子的程式和 Worker 共用同一份。
 const styleKeyFns=(()=>{
+  const finish=/^const TRIM_FINISH = .*$/m.exec(CAPTIONER_WORKER_SRC)[0];
   const pick=n=>{const i=CAPTIONER_WORKER_SRC.indexOf('\nfunction '+n+'(')+1,line=CAPTIONER_WORKER_SRC.slice(i,CAPTIONER_WORKER_SRC.indexOf('\n',i));return line.endsWith('}')?line:CAPTIONER_WORKER_SRC.slice(i,CAPTIONER_WORKER_SRC.indexOf('\n}',i)+2);};
-  const names=['hex','colourName','brighten','standColour','standNoun','standText'];
-  return new Function(names.map(pick).join('\n')+'\nreturn {'+names.join(',')+'};')();
+  const names=['hex','colourName','brighten','standColour','standNoun','trimText','standText'];
+  return new Function(finish+'\n'+names.map(pick).join('\n')+'\nreturn {'+names.join(',')+'};')();
 })();
 const KEY_STAND_TYPES=[['round','圓台'],['square','方台'],['block','方塊（扁）'],['cube','方塊（正方體）']];
 const KEY_STAND_SPOTS=[['main','back'],['small','front-right'],['small','front-left'],['tiny','beside-right'],['tiny','beside-left']];
 const KEY_AT_ZH={back:'主台','front-left':'左前','front-right':'右前','beside-left':'左側','beside-right':'右側'};
+const KEY_FINISH=[['','照參考圖'],['matte','霧面'],['gloss','亮面'],['metal','金屬'],['wood','木紋'],['marble','大理石'],['stone','石材'],['glass','霧面玻璃']];
 const KEY_LIGHT=[['bright','明亮'],['softly lit','柔和'],['fairly dark','偏暗'],['dark','很暗']];
 const KEY_NUM=['','one','two','three','four','five','six','seven','eight'];
 // 中文（可多種說法）、英文單數、英文複數
@@ -5082,11 +5133,16 @@ function setStyleStand(stand){
   setStyleKeyText(keyCap(body)+' '+tail);
 }
 function newStyleStand(type){return {type,turn:0,front:false,cut:false,slim:8,items:[{size:'main',at:'back',colour:(/#[0-9a-f]{6}/i.exec(styleRefMode.surface)||['#f0f0f0'])[0]}]};}
+// 台子細節：edge 台緣亮線（line 亮邊、glow 發光）、ring 地面光圈、beam 後方光幕、side 側面顏色、finish 材質
+function cleanStyleTrim(t){
+  if(!t||typeof t!=='object')return null;const colour=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'';
+  return {edge:['line','glow'].includes(t.edge)?t.edge:'',edgeColour:colour(t.edgeColour),ring:!!t.ring,beam:!!t.beam,side:colour(t.side),finish:KEY_FINISH.some(f=>f[0]===t.finish)?t.finish:''};
+}
 // 專案檔讀回來的資料要逐項檢查
 function cleanStyleStand(d){
   if(!d||!KEY_STAND_TYPES.some(t=>t[0]===d.type)||!Array.isArray(d.items)||!d.items.length)return null;
   const num=(v,a,b,x)=>Number.isFinite(+v)?Math.round(clamp(+v,a,b)):x;
-  return {type:d.type,turn:num(d.turn,0,80,0),front:!!d.front,cut:!!d.cut,slim:num(d.slim,2,20,8),items:d.items.slice(0,5).map((p,i)=>({size:i&&['same','small','tiny'].includes(p?.size)?p.size:i?'small':'main',at:i&&p?.at in KEY_AT_ZH&&p.at!=='back'?p.at:i?KEY_STAND_SPOTS[i][1]:'back',colour:/^#[0-9a-f]{6}$/i.test(p?.colour)?p.colour:''}))};
+  return {type:d.type,turn:num(d.turn,0,80,0),front:!!d.front,cut:!!d.cut,slim:num(d.slim,2,20,8),items:d.items.slice(0,5).map((p,i)=>({size:i&&['same','small','tiny'].includes(p?.size)?p.size:i?'small':'main',at:i&&p?.at in KEY_AT_ZH&&p.at!=='back'?p.at:i?KEY_STAND_SPOTS[i][1]:'back',colour:/^#[0-9a-f]{6}$/i.test(p?.colour)?p.colour:''})),...(cleanStyleTrim(d.trim)?{trim:cleanStyleTrim(d.trim)}:{})};
 }
 function renderStyleKeys(){
   const box=document.getElementById('refKeys');if(!box)return;
@@ -5098,6 +5154,11 @@ function renderStyleKeys(){
   const light=(/Overall the scene is (bright|softly lit|fairly dark|dark)/.exec(tail)||[])[1];
   const style=!styleRefMode.art?'photo':styleRefMode.artLines?'lines':styleRefMode.artFlat?'flat':'soft';
   const slims=[[16,'很薄'],[8,'矮'],[5,'中等'],[3,'較厚']],slim=d&&(d.cut?'cut':d.slim),near=d&&slims.reduce((a,b)=>Math.abs(1/b[0]-1/d.slim)<Math.abs(1/a[0]-1/d.slim)?b:a)[0];
+  const t=d&&d.trim||{},yes=[['','沒有'],['1','有']],trimFields=d?`<p class="keySub">台子細節</p><div class="keyGrid"><label>台緣<select data-k="trimEdge"${dis}>${opt([['','沒有'],['line','亮邊'],['glow','發光線條']],t.edge||'')}</select></label>`+
+    `<label>材質<select data-k="trimFinish"${dis}>${opt(KEY_FINISH,t.finish||'')}</select></label>`+
+    `<label>地面光圈<select data-k="trimRing"${dis}>${opt(yes,t.ring?'1':'')}</select></label><label>後方光幕<select data-k="trimBeam"${dis}>${opt(yes,t.beam?'1':'')}</select></label>`+
+    `<label>側面<select data-k="trimSide"${dis}>${opt([['','和檯面同色'],['1','另外選顏色']],t.side?'1':'')}</select></label></div>`+
+    (t.edge||t.side?'<div class="keyColours">'+(t.edge?`<label>台緣顏色<input type="color" data-k="trimEdgeColour" value="${t.edgeColour||'#ffffff'}"${dis}></label>`:'')+(t.side?`<label>側面顏色<input type="color" data-k="trimSideColour" value="${t.side}"${dis}></label>`:'')+'</div>':''):'';
   let h='<div class="keyHead"><b>咒語重點</b><button type="button" data-k="reset"'+(styleRefResults.get(styleRefKey('scene'))?.orig?'':' hidden')+'>還原分析結果</button></div><p class="keyHint">改了會立即更新咒語。</p>'+
     '<div class="keySim" role="radiogroup" aria-label="和參考圖的相似度">'+[['high','相似度高','貼近參考圖'],['mid','相似度中等','加入幾樣新元素'],['low','相似度低','只留主題和色系']].map(([k,t,n])=>`<button type="button" role="radio" data-k="similar" data-i="${k}" aria-checked="${styleSimilar()===k}">${t}<span>${n}</span></button>`).join('')+'</div>';
   h+='<fieldset><legend>台子</legend>'+(locked?'<p class="keyHint">「展台」已經選了別的款式。改回「依風格」，這裡才能修改。</p>':'')+
@@ -5106,7 +5167,7 @@ function renderStyleKeys(){
       (d.type==='round'?'':`<label>轉幾度<span class="keyUnit"><input type="number" data-k="turn" min="0" max="80" step="5" value="${d.turn}"${dis}>度</span></label>`)+
       `<label>厚薄<select data-k="slim"${dis}>${opt([...slims.map(([v,t])=>[v===near?d.slim:v,t]),['cut','延伸出畫面下緣']],slim)}</select></label>`:'')+'</div>'+
     (d&&d.type!=='round'?'<p class="keyHint">0 度是正面，45 度是轉角正對你。</p>':'')+
-    (d?'<div class="keyColours">'+d.items.map((p,i)=>`<label>${d.items.length===1?'顏色':KEY_AT_ZH[p.at]}<input type="color" data-k="standColour" data-i="${i}" value="${p.colour||'#f0f0f0'}"${dis}></label>`).join('')+'</div>':'')+'</fieldset>';
+    (d?'<div class="keyColours">'+d.items.map((p,i)=>`<label>${d.items.length===1?'顏色':KEY_AT_ZH[p.at]}<input type="color" data-k="standColour" data-i="${i}" value="${p.colour||'#f0f0f0'}"${dis}></label>`).join('')+'</div>'+trimFields:'')+'</fieldset>';
   const cols=keyColours(tail);
   if(cols.length)h+='<fieldset><legend>背景顏色</legend><div class="keyColours">'+cols.map((c,i)=>`<label>${c.zone}${cols.filter(x=>x.zone===c.zone).length>1?' '+(cols.slice(0,i+1).filter(x=>x.zone===c.zone).length):''}<input type="color" data-k="colour" data-i="${i}" value="${c.hex}"></label>`).join('')+'</div></fieldset>';
   h+=`<fieldset><legend>風格和光線</legend><div class="keyGrid"><label>風格<select data-k="style">${opt([['photo','真實照片'],['soft','插畫：柔和漸層'],['flat','插畫：平塗色塊'],['lines','插畫：有描邊']],style)}</select></label>`+(light?`<label>明暗<select data-k="light">${opt(KEY_LIGHT,light)}</select></label>`:'')+'</div></fieldset>';
@@ -5127,6 +5188,17 @@ function changeStyleKey(k,i,value){
   else if(k==='turn'){const v=Math.round(clamp(+value||0,0,80));edit({turn:v<8?0:v,front:v<8});}
   else if(k==='slim')edit(value==='cut'?{cut:true}:{cut:false,slim:+value});
   else if(k==='standColour')edit({items:d.items.map((p,j)=>j===i?{...p,colour:value}:p)});
+  else if(/^trim/.test(k)){
+    const t=cleanStyleTrim(d.trim||{});
+    if(k==='trimEdge')Object.assign(t,{edge:value,edgeColour:t.edgeColour||'#ffffff'});
+    else if(k==='trimFinish')t.finish=value;
+    else if(k==='trimRing')t.ring=!!value;
+    else if(k==='trimBeam')t.beam=!!value;
+    else if(k==='trimSide')t.side=value?'#202020':'';
+    else if(k==='trimEdgeColour')t.edgeColour=value;
+    else if(k==='trimSideColour')t.side=value;
+    edit({trim:t});
+  }
   else if(k==='colour'){const c=keyColours(tail)[i];if(c)setStyleKeyText(body+' '+tail.slice(0,c.start)+keyColourText(value)+tail.slice(c.start+c.length));}
   else if(k==='light')setStyleKeyText(body+' '+tail.replace(/Overall the scene is (?:bright|softly lit|fairly dark|dark)/,'Overall the scene is '+value));
   else if(k==='style')setStyleKeyMode({art:value!=='photo',artLines:value==='lines',artFlat:value==='flat'||value==='lines'});

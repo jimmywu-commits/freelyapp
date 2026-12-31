@@ -1,9 +1,9 @@
 {
  "01-光環展台.jpg": {
-  "caption": "A blue podium with a golden ribbon on either side. There are small stars around the podium. The podium is glowing blue. Main colours: deep blue (#133672) in the upper part, deep blue (#1a3b7a) in the middle part, deep blue (#024081) and blue (#2f81c8) in the lower part. Overall the scene is fairly dark, brightest at the left and darkest at the upper middle.",
+  "caption": "A blue podium with a golden ribbon on either side. There are a few small sparkles of light around the podium. The podium is glowing blue. Main colours: deep blue (#133672) in the upper part, deep blue (#1a3b7a) in the middle part, deep blue (#024081) and blue (#2f81c8) in the lower part. Overall the scene is fairly dark, brightest at the left and darkest at the upper middle.",
   "surface": "a round podium, mostly blue (#3090f6)",
   "close": false,
-  "layout": "The round podium is low and flat like a slab: its visible side is only about 1/8 as high as it is wide",
+  "layout": "The round podium is low and flat like a slab: its visible side is only about 1/8 as high as it is wide. A thin, continuous line of glowing light, pale teal (#deffff) at its core with a soft glow in the colour of the stand around it, runs along the rim of the top of the round podium, like a light strip, and the top surface glows softly in its own colour, a little lighter toward the rim. The side of the round podium is very dark blue (#001226), clearly different from the top. On the floor, a second thin ring of the same glowing light circles the foot of the round podium, with a soft halo of light on the floor around it. Behind it, a faint curtain of soft vertical light rises from the floor and fades out quickly. Draw these stand details sharp and clearly visible",
   "turned": false,
   "stand": {
    "type": "round",
@@ -17,7 +17,14 @@
      "at": "back",
      "colour": "#3090f6"
     }
-   ]
+   ],
+   "trim": {
+    "edge": "glow",
+    "edgeColour": "#deffff",
+    "ring": true,
+    "side": "#001226",
+    "beam": true
+   }
   },
   "art": false,
   "artLines": false,
