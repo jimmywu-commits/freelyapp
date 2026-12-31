@@ -1,0 +1,196 @@
+{
+ "01-光環展台.jpg": {
+  "caption": "A blue podium with a golden ribbon on either side. There are small stars around the podium. The podium is glowing blue. Main colours: deep blue (#133672) in the upper part, deep blue (#1a3b7a) in the middle part, deep blue (#024081) and blue (#2f81c8) in the lower part. Overall the scene is fairly dark, brightest at the left and darkest at the upper middle.",
+  "surface": "a round podium, mostly blue (#3090f6)",
+  "close": false,
+  "layout": "The round podium is low and flat like a slab: its visible side is only about 1/8 as high as it is wide",
+  "turned": false,
+  "stand": {
+   "type": "round",
+   "turn": 0,
+   "front": false,
+   "cut": false,
+   "slim": 8,
+   "items": [
+    {
+     "size": "main",
+     "at": "back",
+     "colour": "#3090f6"
+    }
+   ]
+  },
+  "art": false,
+  "artLines": false,
+  "artFlat": false
+ },
+ "02-海景花園陽台.jpg": {
+  "caption": "A white table top seen close up, on a balcony. There is a white fence behind the table. There are flowers on the fence. The water is blue behind the fence and the water is calm. Main colours: bright pale sky blue (#bae2f7) and bright light sky blue (#9cd5f1) in the upper part, off-white (#dcdde0) and light sky blue (#9fd4eb) in the middle part, white (#f7f6f5) and off-white (#eeeef0) in the lower part. The strongest colour is bright pale sky blue (#a7dbf6). Overall the scene is bright, brightest at the lower middle and darkest at the left.",
+  "surface": "a round table, mostly white (#f9f6f4)",
+  "close": true,
+  "layout": "",
+  "turned": false,
+  "stand": null,
+  "art": false,
+  "artLines": false,
+  "artFlat": false
+ },
+ "03-童趣插畫.jpg": {
+  "caption": "A green hill with trees on top of it. The hill is green and the trees are green with white and pink flowers on them. There is a branch with green leaves on it in the top right corner. There are white clouds in the sky. Main colours: bright pale yellow (#fef7b9) in the upper part, green (#5baf56) and bright pale yellow (#fbf5b1) in the middle part, light green (#a9e180) and light olive green (#c1e88a) in the lower part. The strongest colours are deep teal (#05865d) and olive green (#91c24c). Overall the scene is bright, brightest at the upper left and darkest at the right.",
+  "surface": "",
+  "close": false,
+  "layout": "",
+  "turned": false,
+  "stand": null,
+  "art": true,
+  "artLines": false,
+  "artFlat": false
+ },
+ "07-灰色方塊展台.jpg": {
+  "caption": "The wall behind the cubes is gray. There is a rough texture on the wall. Main colours: light grey (#bfbfbf) and off-white (#d3d3d3) in the upper part, off-white (#d4d4d4) and light grey (#c4c4c4) in the middle part, light grey (#c2c2c2) and off-white (#d4d4d4) in the lower part. Overall the scene is softly lit, brightest at the lower left and darkest at the middle.",
+  "surface": "a group of cubes",
+  "close": false,
+  "layout": "exactly three separate low cubes, grouped close together and partly overlapping, uneven and not mirrored left and right. The main one, dark grey (#5e5e5e), is the widest and stands at the back, its top only a little higher than the others; a similar-sized, lower one in front of it on the right, mid grey (#6e6e6e); a smaller, lower one in front of it on the left, white (#e4e4e4). Keep these brightness differences between them. All of them are turned about 45 degrees to the camera, in a three-quarter view: a vertical corner edge points toward the viewer, and two side faces are visible, both about equally wide, one lighter and one darker. The top is a slanted diamond shape. The front edges run diagonally away from that corner; no face is parallel to the picture and no front edge is horizontal. The front ones run out of the bottom edge of the picture, so only the upper part is visible and the feet are never shown",
+  "turned": true,
+  "stand": {
+   "type": "cube",
+   "turn": 45,
+   "front": false,
+   "cut": true,
+   "slim": 3,
+   "items": [
+    {
+     "size": "main",
+     "at": "back",
+     "colour": "#5e5e5e"
+    },
+    {
+     "size": "same",
+     "at": "front-right",
+     "colour": "#6e6e6e"
+    },
+    {
+     "size": "small",
+     "at": "front-left",
+     "colour": "#e4e4e4"
+    }
+   ]
+  },
+  "art": false,
+  "artLines": false,
+  "artFlat": true
+ },
+ "08-暖木葉影展台.jpg": {
+  "caption": "A beige background with a plant on the right. The plant has long green leaves. There are leaves flying in the air. Main colours: cream beige (#f3d3ab) and light orange (#eac599) in the upper part, cream beige (#f5dab6) in the middle part, cream beige (#f1d5b2) and light orange (#e7c49c) in the lower part. Overall the scene is bright, evenly lit.",
+  "surface": "a wide low round platform",
+  "close": false,
+  "layout": "The round podium is low and flat like a slab: its visible side is only about 1/18 as high as it is wide",
+  "turned": false,
+  "stand": {
+   "type": "round",
+   "turn": 0,
+   "front": false,
+   "cut": false,
+   "slim": 18,
+   "items": [
+    {
+     "size": "main",
+     "at": "back",
+     "colour": "#f7e3c9"
+    }
+   ]
+  },
+  "art": false,
+  "artLines": false,
+  "artFlat": true
+ },
+ "09-彩虹光影.jpg": {
+  "caption": "The wall is a light blue color. Soft, thin streaks of rainbow-coloured light, like sunlight split by a glass prism, fall across the plain smooth wall, with faint soft shadows around them. Main colours: pale blue (#ced7df) and light blue (#afb9c3) in the upper part, pale blue (#cfd7de) and light blue (#b6c0c9) in the middle part, light blue (#b9c3cc) and pale blue (#c8d2da) in the lower part. Overall the scene is bright, evenly lit.",
+  "surface": "",
+  "close": false,
+  "layout": "",
+  "turned": false,
+  "stand": null,
+  "art": false,
+  "artLines": false,
+  "artFlat": false
+ },
+ "10-椰林海灘.jpg": {
+  "caption": "There are two palm trees on the beach. The water is blue and calm. There are small waves in the water. There is a light blue sky above the water with white clouds. A few small sparkles of light in the sky above them. The sand is white. Main colours: bright pale sky blue (#bde9f9) in the upper part, bright pale sky blue (#b5e6f9) and bright light sky blue (#88d4ee) in the middle part, bright light sky blue (#83d8eb) and pale teal (#c8eff3) in the lower part. The strongest colours are bright light sky blue (#6dceeb) and bright pale sky blue (#a6e1f8) and sky blue (#5bc2e1). Overall the scene is bright, evenly lit.",
+  "surface": "",
+  "close": false,
+  "layout": "",
+  "turned": false,
+  "stand": null,
+  "art": false,
+  "artLines": false,
+  "artFlat": false
+ },
+ "11-白色方台金球.jpg": {
+  "caption": "There are a few small sparkles of light in the background. Four small gold coins are in front of the blocks. Main colours: pale sky blue (#c6e5ed) in the upper part, light sky blue (#9eccda) and muted sky blue (#73a2b2) in the middle part, light sky blue (#a3d2e1) and pale sky blue (#b8dee9) in the lower part. Overall the scene is bright, brightest at the upper middle and darkest at the right.",
+  "surface": "a group of blocks",
+  "close": false,
+  "layout": "exactly three separate low blocks, grouped close together and partly overlapping, uneven and not mirrored left and right. The main one, white (#dbdcdc), is the widest and stands at the back, its top only a little higher than the others; a much smaller, lower one in front of it on the left, white (#d8d8d7); a smaller, lower one in front of it on the right, light grey (#cfd2d3). All of them are turned about 35 degrees to the camera, in a three-quarter view: a vertical corner edge points toward the viewer, and two side faces are visible, the wider one facing left, one lighter and one darker. The top is a slanted diamond shape. The front edges run diagonally away from that corner; no face is parallel to the picture and no front edge is horizontal. They are all low and flat like slabs: even the main one’s visible side is only about 1/6 as high as its own width",
+  "turned": true,
+  "stand": {
+   "type": "block",
+   "turn": 35,
+   "front": false,
+   "cut": false,
+   "slim": 6,
+   "items": [
+    {
+     "size": "main",
+     "at": "back",
+     "colour": "#dbdcdc"
+    },
+    {
+     "size": "tiny",
+     "at": "front-left",
+     "colour": "#d8d8d7"
+    },
+    {
+     "size": "small",
+     "at": "front-right",
+     "colour": "#cfd2d3"
+    }
+   ]
+  },
+  "art": false,
+  "artLines": false,
+  "artFlat": true
+ },
+ "12-拱門圓台.jpg": {
+  "caption": "There is a large white wall behind the round podiums. A few small sparkles of light on the wall. There is a large rounded arch on the wall behind the round podiums. Main colours: cream beige (#ddd5c3) and off-white (#edece5) in the upper part, cream beige (#dfd7c8) and off-white (#f0efea) in the middle part, white (#f9f9f7) and off-white (#f1f0eb) in the lower part. Overall the scene is bright, brightest at the right and darkest at the upper middle.",
+  "surface": "a group of round podiums",
+  "close": false,
+  "layout": "exactly three separate low round podiums, grouped close together and partly overlapping, uneven and not mirrored left and right. The main one, warm light grey (#c0b9b3), is the widest and stands at the back, its top only a little higher than the others; a smaller, lower one in front of it on the right, warm light grey (#d5cfca); a smaller, lower one in front of it on the left, warm light grey (#d4cec8). They are all low and flat like slabs: even the main one’s visible side is only about 1/4 as high as its own width",
+  "turned": false,
+  "stand": {
+   "type": "round",
+   "turn": 0,
+   "front": false,
+   "cut": false,
+   "slim": 4,
+   "items": [
+    {
+     "size": "main",
+     "at": "back",
+     "colour": "#c0b9b3"
+    },
+    {
+     "size": "small",
+     "at": "front-right",
+     "colour": "#d5cfca"
+    },
+    {
+     "size": "small",
+     "at": "front-left",
+     "colour": "#d4cec8"
+    }
+   ]
+  },
+  "art": false,
+  "artLines": false,
+  "artFlat": true
+ }
+}
